@@ -208,7 +208,7 @@ python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 
 - 20 cases is a regression set, not a relevance benchmark.
 - The fixture is a subset of the archive, so recall on it is easier than in production. One case fails on the full archive and passes on the fixture.
-- The offline vector search is exact; S3 Vectors in production is approximate.
+- The offline vector search is exact; S3 Vectors in production is approximate (on 167 recorded queries it returned every exact top-5 chunk and 97.9% of the exact top 100).
 - Labels are metadata-derived and owner-reviewed, not independently annotated.
 - The reranker and planner are not exercised by the gate.
 - The citation check confirms cited sermons were retrieved; it does not confirm the claims are supported, and it is report-only.

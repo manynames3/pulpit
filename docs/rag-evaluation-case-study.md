@@ -68,6 +68,17 @@ does not answer" its Korean subquery was mistranslated, and for the census compa
 Lexical-only beat hybrid on passage lookup, which led to the resolver. With the resolver every arm, even semantic-only,
 scores 1.000 recall@5 on passages, so that ablation no longer tells the arms apart.
 
+**Exact search in the gate versus live S3 Vectors.** 167 recorded query vectors (golden and dev, revised planner) were sent to
+the live index, read-only, for snapshot `206130b90bef7f978a28652b` (`scripts/compare_vector_search.py`).
+
+| Live top 100 against exact search | Result |
+|---|---|
+| Exact top-5 chunks found | 100% for every query |
+| Exact top-100 chunks found | mean 97.9%, minimum 95% |
+| Largest distance difference on shared chunks | 0.021 |
+
+So the offline search is a close stand-in for the live index. The distance difference could flip a chunk right at the 0.60 cutoff.
+
 ## What was wrong
 
 1. **A loose Korean matcher.** A document word inside a query word counted as a match, so `계` (Revelation) matched
@@ -105,7 +116,7 @@ scores 1.000 recall@5 on passages, so that ablation no longer tells the arms apa
 - **The 0.60 escape is untested by positives.** No labelled case with no term match has a correct answer, so genuine
   paraphrase questions that share no vocabulary with the transcripts may be refused.
 - Four topical labels await owner review and are excluded, so no claim is made about topical relevance.
-- The live reranker, the answer model and approximate S3 Vectors search are outside this measurement.
+- The live reranker and the answer model are outside this measurement. Live S3 Vectors was compared at the search step only, not end to end.
 
 ## Reproduce
 
