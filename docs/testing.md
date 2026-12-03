@@ -103,7 +103,7 @@ python3 scripts/evaluate_retrieval.py --record-embeddings --index /path/to/trans
 ```
 
 Rebuild the fixture (every expected sermon plus the top-10 distractors for each
-golden query on the full export, capped at 60 sermons and 3 MB, lowest-ranked
+golden query on the full export, capped at 60 sermons and 10 MB, lowest-ranked
 distractors dropped first; prints the payload SHA-256, counts, and the export's
 `generated_at`):
 

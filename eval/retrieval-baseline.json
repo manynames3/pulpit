@@ -4,15 +4,16 @@
   "cases": 20,
   "errored": 0,
   "mean_recall_at_5": 1.0,
-  "mrr": 0.85,
-  "passed": 17,
-  "term_hit_rate": 1.0
+  "mrr": 0.883333,
+  "passed": 16,
+  "term_hit_rate": 0.928571
  },
  "backend": "s3vectors",
  "cases": {
   "en-cloud-column": {
    "first_rank": null,
-   "status": "pass"
+   "reason": "None of the top five sermons contains 구름기둥 in its returned text. korean_lexical_score accepts an indexed token contained in the query term, so plain 구름 or 기둥 counts as a match: 43 chunks match on this fixture and 4 contain the word.",
+   "status": "known_failing"
   },
   "en-compare-census": {
    "first_rank": 2,
@@ -43,7 +44,7 @@
    "status": "pass"
   },
   "en-unanswered-prayer": {
-   "first_rank": 2,
+   "first_rank": 1,
    "status": "pass"
   },
   "ko-archaeology-forms": {
@@ -71,12 +72,12 @@
    "status": "pass"
   },
   "ko-scripture-gal-6-9": {
-   "first_rank": 2,
+   "first_rank": 3,
    "status": "pass"
   },
   "neg-en-climate-change": {
    "first_rank": null,
-   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.41 on this fixture. 기후변화 also matches 68 chunks through the substring rule in korean_lexical_score, although the word never occurs.",
+   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.41 on this fixture. 기후변화 also matches 122 chunks through the substring rule in korean_lexical_score, although the word never occurs.",
    "status": "known_failing"
   },
   "neg-en-halloween": {
@@ -90,14 +91,14 @@
   },
   "neg-ko-euthanasia": {
    "first_rank": null,
-   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.54 on this fixture. The question word 적이 also matches 65 chunks lexically.",
+   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.54 on this fixture. The question word 적이 also matches 128 chunks lexically.",
    "status": "known_failing"
   }
  },
  "inputs": {
   "embeddings_sha256": "311423f6750c08827fadd1c34b53b5650902ca6f64c507ad206a68532ec6d20b",
   "golden_sha256": "293b0e2ae9cbd0bda216d6fc06e36c731d6146282bdcdb61a22128c78e92a51b",
-  "index_sha256": "f24791bae16c8179595572f09641efdbcfa6397cae1b6917953febe4b1b85bcd"
+  "index_sha256": "186666d1c1b15a3b9ef8c7d96f30c5d4a64940d4fc3d0824d0a6f34cfcaced8c"
  },
  "mode": "replay",
  "retrieval_version": "v18-s3vectors-sharded-lexical",

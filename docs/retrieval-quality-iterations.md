@@ -214,19 +214,19 @@ Built 2026-12-02 against the export generated 2026-10-07T20:49:57Z (383 sermons,
 
 | Run (2026-12-02) | Passed | Mean recall@5 | MRR | Term-hit rate | Abstention |
 |---|---|---|---|---|---|
-| Fixture: 29 sermons, 994 chunks (gate baseline) | 17 of 20 | 1.00 | 0.85 | 1.00 | 0.25 |
+| Fixture: 60 sermons, 1,875 chunks (gate baseline) | 16 of 20 | 1.00 | 0.88 | 0.93 | 0.25 |
 | Full archive: 383 sermons, 8,751 chunks | 15 of 20 | 0.90 | 0.75 | 0.93 | 0.25 |
 
-Recall and MRR are over the 10 cases with expected sermon IDs. Five fixture runs under five Python hash seeds gave identical reports, and two full-archive runs matched.
+Recall and MRR are over the 10 cases with expected sermon IDs. Three fixture runs under three Python hash seeds matched, and so did two full-archive runs.
 
-**The fixture is easier than the archive.** The 3 MB cap leaves room for 15 expected sermons and 14 distractors; 116 lower-ranked distractors were dropped. Two cases fail on the full archive but pass on the fixture:
+**The fixture is easier than the archive.** It holds 15 expected sermons and 45 distractors (5.8 MB); the 60-sermon cap dropped 85 lower-ranked distractors. The size cap was raised from 3 MB to 10 MB because the first fixture fitted only 29 sermons and hid the `en-cloud-column` failure. One case still fails on the full archive and passes on the fixture:
 
-- `en-cloud-column`: none of the top five sermons contains 구름기둥 in its returned text.
-- `ko-scripture-gal-6-9`: the expected sermon is not in the top five. 6장, 9절 and 본문 each match about 800 to 1,000 chunks, which is a likely cause but was not isolated.
+- `ko-scripture-gal-6-9`: rank 3 on the fixture, not in the top five on the full archive. 6장, 9절 and 본문 each match about 800 to 1,000 chunks there, which is a likely cause but was not isolated.
 
-**Known failing on the fixture** (all three negatives also fail on the full archive):
+**Known failing** (all four also fail on the full archive):
 
-- `neg-ko-alien`: `korean_lexical_score` accepts an indexed token contained in the query term, so 외계인 matches 계 and 우주인 matches 주인.
+- `en-cloud-column`: none of the top five sermons contains 구름기둥 in its returned text. `korean_lexical_score` accepts an indexed token contained in the query term, so plain 구름 or 기둥 counts as a match.
+- `neg-ko-alien`: the same rule lets 외계인 match 계 and 우주인 match 주인.
 - `neg-ko-euthanasia` and `neg-en-climate-change`: there is no abstention rule beyond the 0.22 per-chunk semantic floor. On the fixture, chunks for these absent topics score up to 0.54 and 0.41.
 
 Only one negative passes, `neg-en-halloween`.
@@ -235,10 +235,10 @@ Only one negative passes, `neg-en-halloween`.
 
 | Break | Exit | Cases that regressed | Mean recall@5 | MRR |
 |---|---|---|---|---|
-| Discard semantic candidates | 1 | `en-cloud-column`, `en-unanswered-prayer` (rank 2 to 4) | 0.967 | 0.725 |
-| Discard lexical candidates | 1 | `en-cloud-column`, `en-money`, `en-fail-word-forms`, `ko-archaeology-forms`, `en-death-source-cards`, `ko-nazirite`, `en-tower-of-babel`, `en-scripture-1cor-7-5` | 0.700 | 0.525 |
+| Discard semantic candidates | 1 | `en-unanswered-prayer` (rank 1 to none) | 0.900 | 0.667 |
+| Discard lexical candidates | 1 | `en-money`, `en-fail-word-forms`, `ko-archaeology-forms`, `en-death-source-cards`, `ko-nazirite`, `en-tower-of-babel`, `en-scripture-1cor-7-5`, `ko-scripture-gal-6-9` | 0.600 | 0.467 |
 
-Only two cases noticed the loss of all semantic candidates, so a partial semantic regression could still pass.
+Only one case noticed the loss of all semantic candidates, so a partial semantic regression could still pass.
 
 **Found, not fixed.** `publish_vector_archive.py` passes the English alias map in the wrong direction, so the live snapshot indexes "failure" as `failure` while queries look for `fail`. The gate reproduces this. `en-fail-word-forms` passes on both the fixture and the full archive.
 
@@ -272,7 +272,7 @@ The current query path is:
 
 The smallest high-impact next steps are:
 
-- Add golden cases that exercise the semantic path, and consider a larger fixture cap for local use.
+- Add golden cases that exercise the semantic path.
 - Keep extending `lambda/query/retrieval_synonyms.json` with church-specific bilingual terms.
 - Store user feedback on which returned sermon was actually useful.
 - Add admin tools for preferred sermons, hidden sermons, and curated topic mappings.

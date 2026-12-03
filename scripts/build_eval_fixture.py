@@ -35,7 +35,7 @@ def main(argv=None):
     parser.add_argument("--embeddings", default=str(gate.DEFAULT_EMBEDDINGS))
     parser.add_argument("--out", default=str(gate.DEFAULT_INDEX))
     parser.add_argument("--max-sermons", type=int, default=60)
-    parser.add_argument("--max-mb", type=float, default=3.0)
+    parser.add_argument("--max-mb", type=float, default=10.0)
     args = parser.parse_args(argv)
     max_bytes = int(args.max_mb * 1024 * 1024)
 
