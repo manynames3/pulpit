@@ -10,7 +10,9 @@ Run from the repo root:
 python3 -m pip install -r lambda/query/requirements.txt
 python3 scripts/test_korean_search.py
 python3 scripts/test_vector_archive.py
-python3 -m py_compile lambda/query/query_service.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/test_korean_search.py
+python3 scripts/test_retrieval_gate.py
+python3 scripts/test_citation_check.py
+python3 -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py
 node scripts/test_frontend.js
 terraform fmt -check -recursive
 terraform init -backend=false
@@ -48,22 +50,112 @@ validation, cache-only polling, and transient answer-model fallback/expiry.
 They do not measure live search relevance. Dated deployment observations and
 their limitations are recorded in the [migration guide](s3-vectors-migration.md#deployment-validation-2026-10-07).
 
-## Retrieval Evaluation Harness
+## Retrieval Quality Gate
 
 Files:
 
-- `scripts/evaluate_retrieval.py`
-- `eval/retrieval-golden.json`
+- `scripts/evaluate_retrieval.py` (the gate)
+- `scripts/build_eval_fixture.py` (fixture builder)
+- `scripts/test_retrieval_gate.py` (tests for both, synthetic sermons, run in CI)
+- `eval/retrieval-golden.json` (golden cases)
+- `eval/query-embeddings.json` (recorded Titan query embeddings, not yet recorded)
+- `eval/retrieval-baseline.json` (reviewed baseline, not yet written)
+- `eval/fixture/archive.json.gz` (gitignored: it holds transcript text)
 
-Usage:
+The gate publishes the index payload with `publish_snapshot` into in-memory S3
+and vector fakes, sets the backend to `s3vectors`, and enters each golden case
+through `find_relevant_sermons`, so the hidden-sermon filter, backend dispatch,
+sharded lexical search, and semantic search all run as in production. The fake
+vector store answers with exact cosine distance; S3 Vectors in production is
+approximate. Query embeddings are replayed from the recording (keyed by the
+SHA-256 of the exact text passed to `embed_text`); the reranker is identity and
+subqueries come from the golden case, so the planner and reranker are not
+exercised.
+
+Status today: no fixture, recording, or baseline exists yet, so
+`python3 scripts/evaluate_retrieval.py` exits 2. There is no gate over real
+archive data yet. The CI "Retrieval Quality Gate" step runs only when
+`eval/fixture/archive.json.gz` is committed, and the fixture is not committed
+while transcript text stays private; until then the gate is a local command.
+
+Case kinds in the golden file: `expected_sermon_ids` (passes when every
+expected ID is in the top 5), `expected_terms` (passes on a term hit when the
+case has no IDs), and `"expect_empty": true` (passes only on an empty result).
+The report gives per-case `term_hit`, `recall_at_5`, `first_rank`, and
+`abstained`, plus cases passed, mean recall@5 and MRR over ID cases, term-hit
+rate, and abstention rate over negatives.
+
+Run the gate (replays recorded embeddings, compares to the baseline):
 
 ```bash
-python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
+python3 scripts/evaluate_retrieval.py
+python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json   # same eval, full export
 ```
 
-Default mode disables live Bedrock embeddings so it can run locally against an exported index. `--use-bedrock` enables fuller scoring when AWS credentials and Bedrock access are available.
+Record query embeddings (local only, needs AWS credentials and Bedrock; rewrites
+`eval/query-embeddings.json`, run again whenever query expansion or the golden
+set changes):
 
-The current golden set is intentionally small. It is useful as a relevance smoke test, not a statistically meaningful benchmark.
+```bash
+python3 scripts/evaluate_retrieval.py --record-embeddings --index /path/to/transcripts/index.json
+```
+
+Rebuild the fixture (every expected sermon plus the top-10 distractors for each
+golden query on the full export, capped at 60 sermons and 3 MB, lowest-ranked
+distractors dropped first; prints the payload SHA-256, counts, and the export's
+`generated_at`):
+
+```bash
+python3 scripts/build_eval_fixture.py --export /path/to/transcripts/index.json
+```
+
+Update the baseline (after reviewing the run; cases failing now are stored as
+`known_failing` with a reason, which may be edited and is kept on later updates):
+
+```bash
+python3 scripts/evaluate_retrieval.py --update-baseline
+```
+
+`--use-bedrock` runs with live embeddings and the live reranker for local
+comparison; its report says `mode: bedrock` and it is not comparable with a
+replayed baseline.
+
+Exit codes:
+
+- `0`: no case that passes in the baseline fails, and mean recall@5 and MRR
+  are not below the baseline. Known-failing cases are printed every run and
+  never counted as passes; one that now passes prints "improved, update the
+  baseline".
+- `1`: measured regression. The failing case is named with baseline and
+  current rank.
+- `2`: incomplete or not comparable: missing index, baseline, embeddings file
+  or recorded embedding, invalid recorded vector, empty golden set, baseline
+  hashes that do not match the golden file, index payload, or embeddings file,
+  or any case that raised.
+
+Each run writes `eval/reports/retrieval-<run-id>.json` (gitignored; uploaded as
+a CI artifact when the gate runs) with per-case results, aggregates, mode,
+backend, git SHA, and input hashes. Reports carry sermon IDs, ranks, and
+scores only, no transcript text. Two runs on the same inputs produce the same
+report apart from run ID and timestamp.
+
+## Citation Check
+
+Files: `lambda/query/citation_check.py`, `scripts/test_citation_check.py`.
+
+After answer generation, `answer_question` checks that every bracketed citation
+in the answer names a retrieved sermon by title, date, or an ordinal such as
+`[Sermon 2]` / `[설교 2]` within the number of retrieved sermons. An answer over
+retrieved sources with no citation fails. No-results, crisis-redirect, and
+answer-unavailable messages are skipped. The check does not confirm that claims
+are supported by the sermons.
+
+It is report-only: the result is attached as `citation_check`, cached with the
+answer, written to the retrieval eval log, and summarized in one log line. With
+`PULPIT_CITATION_ENFORCE=1` a failing answer is replaced by a short "answer
+withheld, review the sources below" message, with `answer_generation_unavailable`
+and `answer_withheld_reason` set, reusing the Sources Available state and the
+60-second cache. The flag is not set anywhere in Terraform.
 
 ## Terraform Validation
 
@@ -95,7 +187,7 @@ node scripts/test_frontend.js
 ```
 
 It checks catalog/query errors, gateway timeout recovery through cache-only
-polls, and the Sources Available state. This is not a rendered browser or
+polls, and the Sources Available state, including a withheld answer. This is not a rendered browser or
 Cognito login test. One-off Playwright checks used mocked APIs, not a real-user
 session; see the migration guide for deployment validation scope.
 
@@ -115,6 +207,8 @@ Validate job:
 
 - build Lambda packages
 - run Python retrieval, vector archive, publication, and cache tests
+- run retrieval gate, fixture builder, and citation check tests
+- run the retrieval quality gate only when `eval/fixture/archive.json.gz` is committed, and upload `eval/reports/`
 - run Python compile checks
 - run frontend JS syntax and mocked failure/recovery checks
 - run Terraform fmt/validate

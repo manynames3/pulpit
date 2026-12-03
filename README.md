@@ -119,7 +119,9 @@ Validate the repo without AWS credentials:
 python3 -m pip install -r lambda/query/requirements.txt
 python3 scripts/test_korean_search.py
 python3 scripts/test_vector_archive.py
-python3 -m py_compile lambda/query/query_service.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/test_korean_search.py
+python3 scripts/test_retrieval_gate.py
+python3 scripts/test_citation_check.py
+python3 -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py
 node scripts/test_frontend.js
 terraform init -backend=false
 terraform fmt -check -recursive
@@ -181,7 +183,9 @@ Common local checks:
 ```bash
 python3 scripts/test_korean_search.py
 python3 scripts/test_vector_archive.py
-python3 -m py_compile lambda/query/query_service.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/test_korean_search.py
+python3 scripts/test_retrieval_gate.py
+python3 scripts/test_citation_check.py
+python3 -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py
 node scripts/test_frontend.js
 terraform fmt -check -recursive
 terraform init -backend=false
@@ -190,9 +194,12 @@ terraform validate
 git diff --check
 ```
 
-Optional retrieval evaluation against an exported index:
+Retrieval quality gate (offline, production `s3vectors` path). It needs a fixture,
+recorded query embeddings, and a baseline; none is committed yet, so it currently exits 2.
+See [docs/testing.md](docs/testing.md#retrieval-quality-gate):
 
 ```bash
+python3 scripts/evaluate_retrieval.py
 python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 ```
 
@@ -287,6 +294,9 @@ pulpit/
 │   ├── test_vector_archive.py
 │   ├── test_frontend.js
 │   ├── evaluate_retrieval.py
+│   ├── build_eval_fixture.py
+│   ├── test_retrieval_gate.py
+│   ├── test_citation_check.py
 │   ├── run-ingest-batch.sh
 │   ├── install_ingest_cron.sh
 │   └── build-lambda.sh
