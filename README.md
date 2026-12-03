@@ -75,6 +75,7 @@ Detailed architecture and operating notes:
 - [Teardown](docs/teardown.md)
 - [Tradeoffs](docs/tradeoffs.md)
 - [Architecture decision records](docs/adrs/README.md)
+- [Case study: measuring and fixing retrieval](docs/rag-evaluation-case-study.md)
 - [Retrieval quality iterations](docs/retrieval-quality-iterations.md)
 
 ## Evidence Matrix
@@ -88,7 +89,7 @@ Detailed architecture and operating notes:
 | Observability | CloudWatch Lambda/API logs by default, DynamoDB query audit log, retrieval eval table, CloudTrail log bucket, documented gaps for alarms/dashboards |
 | Cost | Static frontend, pay-per-use S3 Vectors without provisioned search compute, bounded candidate loading, answer/planner/reranker caches, local batched ingestion |
 | Operations | Runbook, deployment guide, teardown guide, troubleshooting notes, validation commands |
-| Testing | Korean/English retrieval regressions, snapshot/publication/cache tests, frontend error/polling tests, Terraform validation, and a local retrieval quality gate: 20 owner-reviewed cases on the production `s3vectors` path, 16 of 20 passing on a private 60-sermon fixture and 15 of 20 on the full archive (2026-12-02). It is not a CI gate. See [limits](#retrieval-gate-limits) and [coverage and gaps](docs/testing.md) |
+| Testing | Korean/English retrieval regressions, snapshot/publication/cache tests, frontend error/polling tests, Terraform validation, and a local retrieval quality gate: 20 owner-reviewed cases on the production `s3vectors` path, 20 of 20 passing on a private 60-sermon fixture and 18 of 20 on the full archive (2026-12-03, undeployed branch). It is not a CI gate. See [limits](#retrieval-gate-limits) and [coverage and gaps](docs/testing.md) |
 | Documentation | Architecture doc, reviewer guide, ADRs, security/observability/cost/testing/deployment/teardown/tradeoff docs |
 
 ## Screenshots
@@ -206,7 +207,7 @@ python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 ### Retrieval Gate Limits
 
 - 20 cases is a regression set, not a relevance benchmark.
-- The fixture is a subset of the archive, so recall on it is easier than in production. One case fails on the full archive and passes on the fixture.
+- The fixture is a subset of the archive, so recall on it is easier than in production. Two cases fail on the full archive and pass on the fixture.
 - The offline vector search is exact; S3 Vectors in production is approximate.
 - Labels are metadata-derived and owner-reviewed, not independently annotated.
 - The reranker and planner are not exercised by the gate.

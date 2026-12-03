@@ -242,6 +242,10 @@ Only one case noticed the loss of all semantic candidates, so a partial semantic
 
 **Found, not fixed.** `publish_vector_archive.py` passes the English alias map in the wrong direction, so the live snapshot indexes "failure" as `failure` while queries look for `fail`. The gate reproduces this. `en-fail-word-forms` passes on both the fixture and the full archive.
 
+## Iteration 17: Korean Matching and Abstention
+
+Branch `retrieval-improvements`, not deployed. The matcher accepts a shorter document word only before a derivational ending, compounds match as two whole words in a chunk, and retrieval abstains when no searched term occurs and no chunk scores 0.60. Method, before/after numbers on golden, dev and test, and limits: [case study](rag-evaluation-case-study.md). The `publish_vector_archive.py` alias direction is still unfixed.
+
 ## Current Behavior
 
 The current query path is:
@@ -251,7 +255,7 @@ The current query path is:
 3. Analyze the question into bilingual subqueries, using cached planner output when available.
 4. Run per-subquery hybrid retrieval with semantic similarity and BM25-style lexical ranking.
 5. Union chunk candidates.
-6. Prefer literal matches for literal keyword queries.
+6. Prefer literal matches for literal keyword queries; otherwise return nothing when a Korean term was searched, no term occurs, and no chunk scores at least 0.60.
 7. Expand neighboring chunks from the same sermon.
 8. Rerank evidence chunks, using cached reranker output when available.
 9. Collapse chunks back to the top sermons.
