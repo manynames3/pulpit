@@ -148,10 +148,10 @@ excerpts the answer model saw (saved, gitignored):
 | Flags checked by hand: real / false / unclear | run 2: 3 / 9 / 1 | 1 / 2 / 0 |
 
 The judge is the weak link: about one flag in four was real. It missed claims the excerpts state almost verbatim in Korean
-speech-to-text ("우리 이름 내자", "세상에서 두 번째로 오래된 죄 탓", Naaman taking soil home and building an altar), so its
+speech-to-text (Babel's "make a name for ourselves", blame as "the second-oldest sin", Naaman taking soil home and building an altar), so its
 count is an upper bound, not the error rate. Hand-checked, about 4 of 451 claims (under 1%) are unsupported: two
 outside-knowledge additions about the census, one extrapolated parable, and one factual error. In that one the
-transcript reads "아시아의 어머니 아달야" (speech-to-text for "Ahaziah's mother Athaliah"), and the answer turned it into
+transcript garbles "Ahaziah's mother Athaliah" (Ahaziah heard as "Asia"), and the answer turned it into
 Athaliah marrying Ahaziah. A transcription error became a wrong answer, which no retrieval metric would catch. One judge reply
 per run was not parseable (the judge revised its verdict mid-reply) and is counted as an error, not a pass.
 
