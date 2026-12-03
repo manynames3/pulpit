@@ -109,6 +109,28 @@ class SnapshotTests(unittest.TestCase):
         self.assertTrue(any(c["neighbor"] for c in result[0]["matched_chunks"]))
         self.assertTrue(all("transcripts/index.json" != k for k in self.s3.reads))
 
+    def test_korean_compound_matches_spaced_halves_but_not_one_half(self):
+        def found(text):
+            payload = fixture()
+            payload["sermons"][0]["chunks"][0]["text"] = text
+            manifest = publish_snapshot(self.s3, self.vectors, "bucket", payload, "index", self.aliases)
+            hits = self.store.lexical_candidates(manifest, ["인구조사"], self.aliases, service.term_count)
+            return [cid for cid, _, _ in hits]
+        self.assertEqual(found("다윗이 인구조사를 명했다"), ["ark:0"])
+        self.assertEqual(found("다윗이 인구 조사를 명했다"), ["ark:0"])
+        self.assertEqual(found("인구가 많았다"), [])
+
+    def test_abstains_only_when_a_korean_term_was_searched_and_nothing_is_close(self):
+        def retrieve(question, similarity):
+            with patch.multiple(service, archive_store=self.store, _archive_manifest=self.manifest,
+                                embed_text=Mock(return_value=[0.1] * 256),
+                                rerank_evidence_chunks=lambda q, a, hits: hits), \
+                 patch.object(self.store, "semantic_candidates", return_value=[("ark:1", "ark", similarity)]):
+                return service.find_relevant_sermons_from_vectors(self.manifest["sermons"], question, {}, {})
+        self.assertEqual(retrieve("목사님이 안락사에 대해 설교하신 적이 있나요?", 0.56), [])
+        self.assertTrue(retrieve("목사님이 안락사에 대해 설교하신 적이 있나요?", 0.65))
+        self.assertTrue(retrieve("What has the pastor said about euthanasia?", 0.56))
+
     def test_invalid_embeddings_do_not_publish(self):
         before = self.s3.objects[MANIFEST_KEY]
         payload = fixture()

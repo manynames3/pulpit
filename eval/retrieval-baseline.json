@@ -1,19 +1,18 @@
 {
  "aggregates": {
-  "abstention_rate": 0.25,
+  "abstention_rate": 1.0,
   "cases": 20,
   "errored": 0,
   "mean_recall_at_5": 1.0,
-  "mrr": 0.883333,
-  "passed": 16,
-  "term_hit_rate": 0.928571
+  "mrr": 0.9,
+  "passed": 20,
+  "term_hit_rate": 1.0
  },
  "backend": "s3vectors",
  "cases": {
   "en-cloud-column": {
    "first_rank": null,
-   "reason": "None of the top five sermons contains 구름기둥 in its returned text. korean_lexical_score accepts an indexed token contained in the query term, so plain 구름 or 기둥 counts as a match: 43 chunks match on this fixture and 4 contain the word.",
-   "status": "known_failing"
+   "status": "pass"
   },
   "en-compare-census": {
    "first_rank": 2,
@@ -72,13 +71,12 @@
    "status": "pass"
   },
   "ko-scripture-gal-6-9": {
-   "first_rank": 3,
+   "first_rank": 2,
    "status": "pass"
   },
   "neg-en-climate-change": {
    "first_rank": null,
-   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.41 on this fixture. 기후변화 also matches 122 chunks through the substring rule in korean_lexical_score, although the word never occurs.",
-   "status": "known_failing"
+   "status": "pass"
   },
   "neg-en-halloween": {
    "first_rank": null,
@@ -86,13 +84,11 @@
   },
   "neg-ko-alien": {
    "first_rank": null,
-   "reason": "Returns sermons for an absent word. korean_lexical_score accepts an indexed token that is contained in the query term, so 외계인 matches 계 and 우주인 matches 주인, which defeats the literal-keyword filter.",
-   "status": "known_failing"
+   "status": "pass"
   },
   "neg-ko-euthanasia": {
    "first_rank": null,
-   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.54 on this fixture. The question word 적이 also matches 128 chunks lexically.",
-   "status": "known_failing"
+   "status": "pass"
   }
  },
  "inputs": {
@@ -101,6 +97,6 @@
   "index_sha256": "186666d1c1b15a3b9ef8c7d96f30c5d4a64940d4fc3d0824d0a6f34cfcaced8c"
  },
  "mode": "replay",
- "retrieval_version": "v18-s3vectors-sharded-lexical",
+ "retrieval_version": "v19-korean-compounds-abstention",
  "synonym_config_version": "v1"
 }

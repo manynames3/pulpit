@@ -29,6 +29,7 @@ def ablate(service, arm):
         service.chunk_lexical_match_score = lambda *args, **kwargs: 0.0
         # Keyword questions keep only lexical hits; without a lexical arm that filter would drop everything.
         service.is_literal_keyword_query = lambda question: False
+        service.MIN_SEMANTIC_ONLY_SCORE = 0.0
 
 
 def cluster(case):

@@ -62,6 +62,17 @@ def term_groups(token):
     return {"en:" + token}
 
 
+def compound_halves(token, term):
+    """Yield (split, "head"|"tail") for each half of a Korean compound this token supplies."""
+    # shortcut: both halves need only share a chunk, not be adjacent; store positions if that over-matches.
+    if HANGUL_RE.search(term):
+        for split in range(2, len(term) - 1):
+            if token == term[:split]:
+                yield split, "head"
+            if token.startswith(term[split:]):
+                yield split, "tail"
+
+
 def shard_for(group):
     return hashlib.sha256(group.encode()).hexdigest()[:2]
 
@@ -192,7 +203,7 @@ class ArchiveStore:
         scores = Counter()
         for term in dict.fromkeys(terms):
             groups = set().union(*(term_groups(t) for t in tokens(term, aliases)))
-            matches = {}
+            matches, halves = {}, {}
             for shard in sorted({shard_for(g) for g in groups}):
                 if shard not in manifest["lexical_shards"]:
                     continue
@@ -200,10 +211,17 @@ class ArchiveStore:
                 for group in groups:
                     for token, rows in contents.get(group, {}).items():
                         if not matcher(token, term):
+                            for half in compound_halves(token, term):
+                                for cid, sid, tf, length in rows:
+                                    halves.setdefault((cid, half[0]), {"sid": sid, "length": length})[half[1]] = tf
                             continue
                         for cid, sid, tf, length in rows:
                             # A token may occur in several substring groups.
                             matches.setdefault(cid, {"sid": sid, "length": length, "tokens": {}})["tokens"][token] = tf
+            for (cid, split), found in halves.items():
+                if "head" in found and "tail" in found:
+                    match = matches.setdefault(cid, {"sid": found["sid"], "length": found["length"], "tokens": {}})
+                    match["tokens"][f"{term[:split]} {term[split:]}"] = min(found["head"], found["tail"])
             df = len(matches)
             if not df:
                 continue
