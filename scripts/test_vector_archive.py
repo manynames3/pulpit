@@ -155,6 +155,20 @@ class SnapshotTests(unittest.TestCase):
                 manifest["sermons"], "갈라디아서 6장 9절을 본문으로 한 설교가 있나요?", {}, {})
         self.assertEqual(result[0]["sermon_id"], "money")
 
+    def test_reranker_order_ranks_sermons_but_a_named_passage_stays_first(self):
+        def top(question, rerank, ark_refs=()):
+            payload = fixture()
+            payload["sermons"][0]["scripture_references"] = list(ark_refs)
+            manifest = publish_snapshot(self.s3, self.vectors, "bucket", payload, "index", self.aliases)
+            with patch.multiple(service, archive_store=self.store, _archive_manifest=manifest,
+                                embed_text=Mock(return_value=[0.1] * 256), rerank_evidence_chunks=rerank):
+                return [s["sermon_id"] for s in service.find_relevant_sermons_from_vectors(manifest["sermons"], question, {}, {})]
+        keep = lambda q, a, hits: hits
+        flip = lambda q, a, hits: list(reversed(hits))  # a reranker that disagrees with the retrieval scores
+        self.assertEqual(top("노아의 방주에 대해 어떤 설교를 하셨나요?", keep), ["ark", "money"])
+        self.assertEqual(top("노아의 방주에 대해 어떤 설교를 하셨나요?", flip), ["money", "ark"])
+        self.assertEqual(top("노아의 방주와 갈 6:9에 대해 어떤 설교를 하셨나요?", flip, ["갈 6:9"]), ["ark", "money"])
+
     def test_invalid_embeddings_do_not_publish(self):
         before = self.s3.objects[MANIFEST_KEY]
         payload = fixture()

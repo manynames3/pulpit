@@ -246,6 +246,14 @@ Only one case noticed the loss of all semantic candidates, so a partial semantic
 
 Branch `retrieval-improvements`, not deployed. The matcher accepts a shorter document word only before a derivational ending, compounds match as two whole words in a chunk, and retrieval abstains when no searched term occurs and no chunk scores 0.60. Bible references in the question are resolved against sermon metadata. The planner prompt orders one English and one Korean subquery first and keeps key nouns. Method, before/after numbers on golden, dev and test, and limits: [case study](rag-evaluation-case-study.md). The `publish_vector_archive.py` alias direction is fixed on this branch (forms now map to their canonical word, as on the query side); golden numbers on the fixture and the full archive are unchanged by it, and it reaches production at the next publish.
 
+## Iteration 18: End-to-End Measurement and a Reranker That Counts
+
+Branch `retrieval-improvements`, not deployed. Four Round 2 paraphrase cases joined the golden set (24). A local end-to-end
+script calls the deployed reranker and answer model. It found that sermon ranking discarded the reranker's order; sermons now
+follow the reranker, after any sermon whose metadata names the question's passage (golden MRR 0.696 to 0.929, dev unchanged
+at 1.000). The citation check stopped flagging Bible references, quotes and shortened titles; on fresh answers no flagged
+citation named an unretrieved sermon. Details: [case study](rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model).
+
 ## Current Behavior
 
 The current query path is:

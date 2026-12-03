@@ -79,7 +79,7 @@ MIN_CHUNK_SEMANTIC_SCORE = 0.22
 SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
 # Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
 MIN_SEMANTIC_ONLY_SCORE = 0.60
-RETRIEVAL_VERSION = "v21-planner-key-nouns"
+RETRIEVAL_VERSION = "v22-reranker-order"
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -660,7 +660,12 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
         hits.append(build_chunk_hit(entry, chunk, hit["semantic_score"], hit["lexical_score"], combined, primary))
     print(f"S3 Vectors retrieval: {len(candidates)} candidates, {len(hits)} selected chunks")
     expanded = expand_neighbors(hits, flatten_index_chunks(hydrated), window=1)
-    return collapse_chunk_hits_to_sermons(rerank_evidence_chunks(question, question_analysis or {}, expanded), retrieval_config)
+    # Score order is what the reranker sees and falls back to, so ranking without it is unchanged.
+    expanded.sort(key=lambda hit: hit.get("score", hit["combined_score"]), reverse=True)
+    reranked = rerank_evidence_chunks(question, question_analysis or {}, expanded)
+    # Sermons naming the question's passage stay ahead of the reranker: that match is metadata, not judgement.
+    reranked.sort(key=lambda hit: levels.get(hit["entry"].get("sermon_id"), 0), reverse=True)
+    return collapse_chunk_hits_to_sermons(reranked, retrieval_config, ordered=True)
 
 
 def find_relevant_sermons_by_sermon_embedding(index, entries_with_embeddings, question, retrieval_config=None):
@@ -1168,7 +1173,8 @@ def chunk_identifier(entry, chunk):
     return f"{sermon_id}:{text_hash}"
 
 
-def collapse_chunk_hits_to_sermons(chunk_hits, retrieval_config=None):
+def collapse_chunk_hits_to_sermons(chunk_hits, retrieval_config=None, ordered=False):
+    """Group chunk hits by sermon; ordered=True keeps the hits' order (the reranker's) instead of re-sorting by score."""
     sermons = {}
 
     for hit in chunk_hits:
@@ -1203,6 +1209,10 @@ def collapse_chunk_hits_to_sermons(chunk_hits, retrieval_config=None):
         )[:MATCHED_CHUNKS_PER_SERMON]
         results.append(sermon)
 
+    if ordered:
+        # Sermons keep the order of their first hit; a stable sort lets configured priorities lead.
+        results.sort(key=lambda item: configured_priority(item, retrieval_config), reverse=True)
+        return results[:TOP_K]
     results.sort(
         key=lambda item: (
             configured_priority(item, retrieval_config),

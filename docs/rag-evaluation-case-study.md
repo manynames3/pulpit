@@ -8,7 +8,7 @@ the parts that did not work. The change is on the `retrieval-improvements` branc
 
 | Set | Cases | Labels | Used for |
 |---|---|---|---|
-| Golden (`eval/retrieval-golden.json`) | 20 | 14 confirmed by the owner, 6 carried over from the earlier golden set | Regression gate; also used to design the fixes |
+| Golden (`eval/retrieval-golden.json`) | 24 | 14 confirmed by the owner, 6 carried over from the earlier golden set, 4 Round 2 paraphrase cases (labelled from titles and transcript term counts; the owner delegated confirmation) | Regression gate; the first 20 were also used to design the fixes |
 | Held-out dev (`eval/retrieval-heldout.json`) | 48 | Rules only, no human or model judgement | Tuning |
 | Held-out test (same file) | 44 | Same rules | Reporting only (see the limits below for how often) |
 
@@ -20,6 +20,8 @@ the parts that did not work. The change is on the `retrieval-improvements` branc
 - Intervals are 95% bootstraps over passages and topics (dev 18 clusters, test 15), so they are wide.
 
 ## Results (full archive, 2026-12-03)
+
+These tables use the first 20 golden cases. Round 2 and the end-to-end run are in their own sections below.
 
 **With real planner output.** In production Nova Lite writes the subqueries. Its output was recorded once (questions only
 were sent, caches bypassed) and replayed against the original and the final code.
@@ -79,6 +81,65 @@ the live index, read-only, for snapshot `206130b90bef7f978a28652b` (`scripts/com
 
 So the offline search is a close stand-in for the live index. The distance difference could flip a chunk right at the 0.60 cutoff.
 
+## Round 2: four paraphrase cases written after the fixes
+
+The four cases avoid the sermon's key term, so the semantic path has to do the work. They were added after every retrieval
+fix above, so they are the only golden cases the fixes were not designed on. Same recorded subqueries on both code versions:
+
+| Round 2 (4 cases) | Original code | Final code |
+|---|---|---|
+| Passed, hand-written subqueries | 3/4, MRR 0.458 | 3/4, MRR 0.583 |
+| Passed, live planner | 3/4, MRR 0.550 | 3/4, MRR 0.625 |
+
+`en-sem-shifting-blame` ("why do we say our own mistakes are someone else's fault?") fails on both: the sermon is titled
+with one Korean word (탓) and neither the English paraphrase nor the planner's literal Korean translation reaches it.
+None of the three paraphrases that should be answered was refused, which is weak (n=3) evidence against the worry that the
+0.60 abstention cut-off refuses paraphrases. Full golden on the full archive is now 22/24 with hand-written subqueries and
+20/24 with the live planner (recall@5 0.857, MRR 0.696 before the reranker change below).
+
+## End to end: live reranker and answer model
+
+`scripts/evaluate_end_to_end.py` replays the gate's retrieval (recorded embeddings and planner output) but calls the
+deployed reranker (Nova Lite) and answer model (Claude Haiku 4.5, through the deployed guardrail), then runs the
+report-only citation check on each answer. Transcript excerpts go to Bedrock in the owner's account, as in production;
+the report holds IDs, ranks and counts, and answer text stays in the gitignored `eval/reports/`.
+
+**The reranker was a no-op.** `collapse_chunk_hits_to_sermons` re-sorted sermons by retrieval score after reranking, so
+the reranker's order never reached the user. Three live runs matched the identity reranker exactly on all 24 golden cases:
+a Bedrock call per question with no effect. A paired run, one rerank call per case scored both ways, measured what using its
+order would do:
+
+| | Score order (current) | Reranker order | Reranker order, passage matches first (final) |
+|---|---|---|---|
+| Golden MRR / recall@5 / passed | 0.696 / 0.857 / 20 | 0.929 / 0.905 / 20 | 0.929 / 0.905 / 20 |
+| Dev MRR (48 cases) | 1.000 | 0.979 | 1.000 |
+
+Five golden cases moved up and none moved down. On dev one passage case dropped from rank 1 to 2 because the reranker
+overrode the scripture resolver, so sermons whose metadata names the question's passage now stay first and the reranker
+orders the rest. That rule was added after seeing the dev case. Without a reranker reply the ranking is unchanged, which
+the gate (identity reranker) confirms: fixture 23/24 and both full-archive runs are identical before and after.
+
+**The citation check mostly raised false alarms.** On real answers the original check failed 7, 8 and 4 of 22 golden
+answers in three runs. The flagged spans in the first two runs were read by hand: none named a sermon that was not retrieved.
+They were shortened titles, `-` versus `—` inside titles, bracketed Bible references (`[1 Kings 14]`), bracketed quotes
+from the excerpts, editorial insertions such as `[He]`, and two answers that correctly said no sermon covers the topic.
+Three narrow rules now handle the first five; a made-up title, a real title with another sermon's date, and an ordinal past
+the count still fail. Results on fresh answers:
+
+| Citation check on fresh answers | Golden (22 answered) | Dev (30 answered) |
+|---|---|---|
+| Pass | 20 | 26 |
+| Fail: correct refusal that cites no sermon | 1 | 3 |
+| Fail: other | 1 (a title with a typo) | 1 (quotes reworded from the transcript) |
+| Cited a sermon that was not retrieved | 0 | 0 |
+
+**The answer model catches what abstention misses.** Retrieval returned sermons for 8 golden and dev questions about
+topics the archive does not cover. All 8 answers say that no sermon addresses the topic (read by hand, not by a model
+judge); some then mention a related use, such as a sermon that uses chess as an illustration.
+
+`PULPIT_CITATION_ENFORCE` should stay unset: on these runs every remaining failure would have withheld a correct answer,
+four of them correct refusals.
+
 ## What was wrong
 
 1. **A loose Korean matcher.** A document word inside a query word counted as a match, so `계` (Revelation) matched
@@ -113,10 +174,9 @@ So the offline search is a close stand-in for the live index. The distance diffe
 - **Golden numbers are in-sample.** The fixes were designed while looking at golden and dev cases.
 - **The test split was not fully blind.** The embedding recording scored dev and test together on the original code; the
   combined totals and a few case lines were seen before tuning.
-- **The 0.60 escape is untested by positives.** No labelled case with no term match has a correct answer, so genuine
-  paraphrase questions that share no vocabulary with the transcripts may be refused.
-- Four topical labels await owner review and are excluded, so no claim is made about topical relevance.
-- The live reranker and the answer model are outside this measurement. Live S3 Vectors was compared at the search step only, not end to end.
+- **The 0.60 escape is barely tested by positives.** Three Round 2 paraphrases were answered and none refused, but n=3.
+- Round 2 labels were not reviewed by the owner (confirmation was delegated); no claim is made about topical relevance beyond them.
+- The end-to-end numbers are single runs on 72 questions with a nondeterministic answer model; the citation rules and the passage-first rule were written after reading these answers and cases. Whether answers are faithful to the excerpts is not measured.
 
 ## Reproduce
 
@@ -126,6 +186,7 @@ The export is private, so a fresh clone cannot rerun the numbers. With it:
 python3 scripts/retrieval_ablation.py --index /path/to/transcripts/index.json --split dev
 python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json --golden eval/planner-v21-golden.json --embeddings eval/planner-v21-golden-embeddings.json
+python3 scripts/evaluate_end_to_end.py --index /path/to/transcripts/index.json --guardrail-id <guardrail id>   # calls Bedrock
 ```
 
 `scripts/record_planner_cases.py` re-records planner output (needs AWS). Recording embeddings calls Titan and is paced at one request per second. The first, unpaced attempts drew 757 throttled

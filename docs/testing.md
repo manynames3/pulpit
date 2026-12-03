@@ -123,6 +123,13 @@ python3 scripts/evaluate_retrieval.py --update-baseline
 comparison; its report says `mode: bedrock` and it is not comparable with a
 replayed baseline.
 
+`scripts/evaluate_end_to_end.py` (local only, calls Bedrock) replays the same
+retrieval with recorded embeddings and planner output, then calls the deployed
+reranker and answer model with the deployed guardrail and runs the citation
+check on every answer. Calls are paced at one per second. Its report
+(`eval/reports/end-to-end-<time>.json`) holds IDs, ranks and citation counts;
+answer text goes to the `-answers.json` file beside it, also gitignored.
+
 Exit codes:
 
 - `0`: no case that passes in the baseline fails, and mean recall@5 and MRR
@@ -151,7 +158,10 @@ in the answer names a retrieved sermon by title, date, or an ordinal such as
 `[Sermon 2]` / `[설교 2]` within the number of retrieved sermons. An answer over
 retrieved sources with no citation fails. No-results, crisis-redirect, and
 answer-unavailable messages are skipped. The check does not confirm that claims
-are supported by the sermons.
+are supported by the sermons. Bracketed Bible references, short editorial
+insertions such as `[He]`, and quotes found verbatim in a retrieved excerpt are not
+counted as citations, and a shortened title (with at most that sermon's date)
+resolves to its sermon.
 
 It is report-only: the result is attached as `citation_check`, cached with the
 answer, written to the retrieval eval log, and summarized in one log line. With
