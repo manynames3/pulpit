@@ -1,0 +1,105 @@
+{
+ "aggregates": {
+  "abstention_rate": 0.25,
+  "cases": 20,
+  "errored": 0,
+  "mean_recall_at_5": 1.0,
+  "mrr": 0.85,
+  "passed": 17,
+  "term_hit_rate": 1.0
+ },
+ "backend": "s3vectors",
+ "cases": {
+  "en-cloud-column": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-compare-census": {
+   "first_rank": 2,
+   "status": "pass"
+  },
+  "en-death-source-cards": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-fail-word-forms": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-fasting": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-money": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-scripture-1cor-7-5": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-tower-of-babel": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-unanswered-prayer": {
+   "first_rank": 2,
+   "status": "pass"
+  },
+  "ko-archaeology-forms": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "ko-compare-ephesus-laodicea": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-hagar": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-naaman-healing": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-nazirite": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-pride-recent": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "ko-scripture-gal-6-9": {
+   "first_rank": 2,
+   "status": "pass"
+  },
+  "neg-en-climate-change": {
+   "first_rank": null,
+   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.41 on this fixture. 기후변화 also matches 68 chunks through the substring rule in korean_lexical_score, although the word never occurs.",
+   "status": "known_failing"
+  },
+  "neg-en-halloween": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "neg-ko-alien": {
+   "first_rank": null,
+   "reason": "Returns sermons for an absent word. korean_lexical_score accepts an indexed token that is contained in the query term, so 외계인 matches 계 and 우주인 matches 주인, which defeats the literal-keyword filter.",
+   "status": "known_failing"
+  },
+  "neg-ko-euthanasia": {
+   "first_rank": null,
+   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.54 on this fixture. The question word 적이 also matches 65 chunks lexically.",
+   "status": "known_failing"
+  }
+ },
+ "inputs": {
+  "embeddings_sha256": "311423f6750c08827fadd1c34b53b5650902ca6f64c507ad206a68532ec6d20b",
+  "golden_sha256": "293b0e2ae9cbd0bda216d6fc06e36c731d6146282bdcdb61a22128c78e92a51b",
+  "index_sha256": "f24791bae16c8179595572f09641efdbcfa6397cae1b6917953febe4b1b85bcd"
+ },
+ "mode": "replay",
+ "retrieval_version": "v18-s3vectors-sharded-lexical",
+ "synonym_config_version": "v1"
+}

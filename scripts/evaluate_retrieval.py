@@ -357,7 +357,9 @@ def main(argv=None):
         except IncompleteRun as error:
             print(f"INCOMPLETE: {error}")
             return 2
-    base_cases = (baseline or {}).get("cases", {})
+    # A missing or mismatched baseline cannot show a regression or an improvement, only exit 2.
+    comparable = baseline is not None and baseline.get("inputs") == inputs
+    base_cases = (baseline or {}).get("cases", {}) if comparable or args.update_baseline else {}
     for row in rows:
         known = base_cases.get(row["id"], {}).get("status") == "known_failing"
         row["status"] = ("error" if "error" in row else "improved" if known and row["passed"]
@@ -405,7 +407,7 @@ def main(argv=None):
         if baseline is None:
             messages.append(f"missing baseline: {args.baseline} (create it with --update-baseline)")
             code = 2
-        elif baseline.get("inputs") != inputs:
+        elif not comparable:
             changed = sorted(k for k in inputs if (baseline.get("inputs") or {}).get(k) != inputs[k])
             messages.append(f"baseline does not match the inputs ({', '.join(changed)}); not comparable")
             code = 2
@@ -415,11 +417,11 @@ def main(argv=None):
         for row in rows:
             if row["status"] == "improved":
                 messages.append(f"case {row['id']} improved, update the baseline")
-            if row["status"] == "fail":
+            if row["status"] == "fail" and comparable:
                 base_rank = base_cases.get(row["id"], {}).get("first_rank") or "-"
                 messages.append(f"REGRESSION {row['id']}: baseline rank {base_rank}, "
                                 f"current rank {row.get('first_rank') or '-'}")
-        if baseline is not None:
+        if comparable:
             for metric in ("mean_recall_at_5", "mrr"):
                 before, now = baseline.get("aggregates", {}).get(metric), totals[metric]
                 if before is not None and (now is None or now < before):

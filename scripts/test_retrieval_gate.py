@@ -162,6 +162,10 @@ class GateTests(unittest.TestCase):
         code, out = self.run_gate()
         self.assertEqual(code, 2)
         self.assertIn("missing baseline", out)
+        code, out = self.run_gate(**self.hide("g1"))
+        self.assertEqual(code, 2)
+        self.assertIn("FAIL           grace-semantic", out)
+        self.assertNotIn("REGRESSION", out)  # nothing to regress from
 
     def test_exit_2_corrupt_inputs(self):
         self.record_and_baseline()
