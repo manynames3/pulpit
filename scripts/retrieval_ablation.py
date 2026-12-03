@@ -13,6 +13,7 @@ import collections
 import contextlib
 import io
 import random
+import re
 import sys
 
 import evaluate_retrieval as gate
@@ -33,7 +34,8 @@ def ablate(service, arm):
 
 
 def cluster(case):
-    return tuple(case.get("expected_sermon_ids") or case["subqueries"])
+    topic = re.sub(r"^negative-(ko-)?(keyword|question)-", "", case["id"])
+    return tuple(case.get("expected_sermon_ids") or [topic])
 
 
 def mean(values):

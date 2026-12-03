@@ -43,7 +43,7 @@ These tests run without live AWS calls by setting test environment variables and
 
 File: `scripts/test_vector_archive.py`, also run in CI.
 
-Twelve offline tests cover Korean compound matching, abstention, snapshot isolation, metadata-only catalog reads,
+Fourteen offline tests cover Bible reference parsing, Korean compound matching, abstention, snapshot isolation, metadata-only catalog reads,
 Korean/English postings, source hydration and neighbors, invalid embeddings,
 failed publication recovery, DynamoDB score serialization, rerank candidate
 validation, cache-only polling, and transient answer-model fallback/expiry.
