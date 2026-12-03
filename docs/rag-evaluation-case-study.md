@@ -137,6 +137,24 @@ the count still fail. Results on fresh answers:
 topics the archive does not cover. All 8 answers say that no sermon addresses the topic (read by hand, not by a model
 judge); some then mention a related use, such as a sermon that uses chess as an illustration.
 
+**Faithfulness: an LLM judge, checked by hand.** With `--judge-model`, Claude Opus 4.6 lists each answer's claims and
+the ones the excerpts do not support. Every flag from one golden run and one dev run was then checked against the exact
+excerpts the answer model saw (saved, gitignored):
+
+| | Golden (2 runs) | Dev |
+|---|---|---|
+| Answers judged / fully supported (judge) | 21 / 14, 21 / 14 | 30 / 28 |
+| Claims / flagged unsupported (judge) | 278 / 8, 292 / 13 | 159 / 3 |
+| Flags checked by hand: real / false / unclear | run 2: 3 / 9 / 1 | 1 / 2 / 0 |
+
+The judge is the weak link: about one flag in four was real. It missed claims the excerpts state almost verbatim in Korean
+speech-to-text ("우리 이름 내자", "세상에서 두 번째로 오래된 죄 탓", Naaman taking soil home and building an altar), so its
+count is an upper bound, not the error rate. Hand-checked, about 4 of 451 claims (under 1%) are unsupported: two
+outside-knowledge additions about the census, one extrapolated parable, and one factual error. In that one the
+transcript reads "아시아의 어머니 아달야" (speech-to-text for "Ahaziah's mother Athaliah"), and the answer turned it into
+Athaliah marrying Ahaziah. A transcription error became a wrong answer, which no retrieval metric would catch. One judge reply
+per run was not parseable (the judge revised its verdict mid-reply) and is counted as an error, not a pass.
+
 `PULPIT_CITATION_ENFORCE` should stay unset: on these runs every remaining failure would have withheld a correct answer,
 four of them correct refusals.
 
@@ -176,7 +194,8 @@ four of them correct refusals.
   combined totals and a few case lines were seen before tuning.
 - **The 0.60 escape is barely tested by positives.** Three Round 2 paraphrases were answered and none refused, but n=3.
 - Round 2 labels were not reviewed by the owner (confirmation was delegated); no claim is made about topical relevance beyond them.
-- The end-to-end numbers are single runs on 72 questions with a nondeterministic answer model; the citation rules and the passage-first rule were written after reading these answers and cases. Whether answers are faithful to the excerpts is not measured.
+- The end-to-end numbers are single runs on 72 questions with a nondeterministic answer model; the citation rules and the passage-first rule were written after reading these answers and cases. Faithfulness rests on one person's check of 16 judge flags; claims the
+judge passed were not checked, so misses by the judge are not counted.
 
 ## Reproduce
 
@@ -186,7 +205,7 @@ The export is private, so a fresh clone cannot rerun the numbers. With it:
 python3 scripts/retrieval_ablation.py --index /path/to/transcripts/index.json --split dev
 python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json --golden eval/planner-v21-golden.json --embeddings eval/planner-v21-golden-embeddings.json
-python3 scripts/evaluate_end_to_end.py --index /path/to/transcripts/index.json --guardrail-id <guardrail id>   # calls Bedrock
+python3 scripts/evaluate_end_to_end.py --index /path/to/transcripts/index.json --guardrail-id <guardrail id> --judge-model us.anthropic.claude-opus-4-6-v1   # calls Bedrock
 ```
 
 `scripts/record_planner_cases.py` re-records planner output (needs AWS). Recording embeddings calls Titan and is paced at one request per second. The first, unpaced attempts drew 757 throttled

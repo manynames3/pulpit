@@ -7,14 +7,16 @@ Retrieval runs exactly as in the gate (deployed publisher, in-memory fakes, reco
 recorded planner output). Only the reranker and the answer model are live, with the deployed model IDs and
 guardrail, so the retrieval half is comparable with evaluate_retrieval.py and the answers are checked with the
 same report-only citation check the Lambda runs. Transcript excerpts go to Bedrock in the owner's account, as
-in production. The committed report fields are IDs, ranks, scores and counts; answer text is written only to
-the gitignored eval/reports/ directory. Exit codes: 0 complete, 2 incomplete (a Bedrock call failed).
+in production. With --judge-model a stronger model counts answer claims the excerpts do not support. The report
+fields are IDs, ranks, scores and counts; answer text and the judge's unsupported claims are written only to the
+gitignored eval/reports/ directory. Exit codes: 0 complete, 2 incomplete (a Bedrock call failed).
 """
 
 import argparse
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,9 +24,32 @@ import evaluate_retrieval as gate
 from record_planner_cases import StrictClient
 
 DEPLOYED_ANSWER_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"  # environments/dev/terraform.tfvars
+JUDGE_PROMPT = """You check whether an answer is supported by the sermon excerpts it was written from.
+List the answer's claims about what the sermons or the pastor say. Ignore headings, citations, and statements that the
+excerpts do not cover a topic. A claim is supported if the excerpts state it or clearly imply it; a translation or
+paraphrase of the excerpts counts as supported. Return ONLY a JSON object:
+{"claims": <number of claims>, "unsupported": ["<short English paraphrase of each unsupported claim>"]}
+
+EXCERPTS AND QUESTION:
+%s
+
+ANSWER:
+%s"""
 
 
-def run_case(service, case):
+def judge(service, model, prompt, answer):
+    """Ask a different, stronger model to count claims the excerpts do not support."""
+    time.sleep(12)  # judge models carry small per-minute request quotas (5 for Opus 4.6 here)
+    resp = service.bedrock.converse(modelId=model, messages=[{"role": "user", "content": [{"text": JUDGE_PROMPT % (prompt, answer)}]}],
+                                    inferenceConfig={"maxTokens": 3000, "temperature": 0.0})
+    raw = resp["output"]["message"]["content"][0]["text"]
+    parsed = service.extract_json_object(raw)
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("claims"), int) or not isinstance(parsed.get("unsupported"), list):
+        return {"error": "judge reply was not the expected JSON"}, raw
+    return {"claims": parsed["claims"], "unsupported": len(parsed["unsupported"])}, parsed["unsupported"]
+
+
+def run_case(service, case, judge_model=None):
     """One case through live rerank and answer; mirrors steps 3 and 4 of query_service.answer_question."""
     sermons = service.find_relevant_sermons(case["question"], service.DEFAULT_RETRIEVAL_CONFIG,
                                             gate.sample_analysis(case))
@@ -37,6 +62,10 @@ def run_case(service, case):
     check = service.check_citations(answer, sermons)
     row["citation"] = {"status": check["status"], "reason": check.get("reason"),
                        "citations": len(check["citations"]), "unresolved": len(check["unresolved"])}
+    if judge_model:
+        row["faithfulness"], unsupported = judge(service, judge_model, prompt, answer)
+        # The context is kept (gitignored) so a person can check the judge against what the answer model saw.
+        return row, {"answer": answer, "unsupported": unsupported, "context": prompt}
     return row, answer
 
 
@@ -45,7 +74,12 @@ def summarize(rows):
     statuses = {}
     for citation in answered:
         statuses[citation["status"]] = statuses.get(citation["status"], 0) + 1
-    return {**gate.aggregates(rows), "answered": len(answered), "citation_status": statuses}
+    judged = [row["faithfulness"] for row in rows if "claims" in row.get("faithfulness", {})]
+    faithfulness = {"judged": len(judged), "judge_errors": sum("error" in row.get("faithfulness", {}) for row in rows),
+                    "answers_fully_supported": sum(not item["unsupported"] for item in judged),
+                    "claims": sum(item["claims"] for item in judged),
+                    "unsupported_claims": sum(item["unsupported"] for item in judged)} if judged else None
+    return {**gate.aggregates(rows), "answered": len(answered), "citation_status": statuses, "faithfulness": faithfulness}
 
 
 def main(argv=None):
@@ -56,6 +90,7 @@ def main(argv=None):
     parser.add_argument("--guardrail-id", required=True)
     parser.add_argument("--guardrail-version", default="DRAFT")
     parser.add_argument("--answer-model", default=DEPLOYED_ANSWER_MODEL)
+    parser.add_argument("--judge-model", help="Bedrock model that counts unsupported claims, e.g. us.anthropic.claude-opus-4-6-v1")
     args = parser.parse_args(argv)
 
     os.environ.update(BEDROCK_MODEL_ANSWER=args.answer_model, GUARDRAIL_ID=args.guardrail_id,
@@ -72,7 +107,7 @@ def main(argv=None):
 
     rows, answers = [], {}
     for case in cases:
-        row, answer = run_case(service, case)
+        row, answer = run_case(service, case, args.judge_model)
         if client.error:
             print(f"INCOMPLETE: Bedrock call failed for {gate.case_id(case)}: {client.error}")
             return 2
@@ -87,7 +122,7 @@ def main(argv=None):
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     gate.REPORT_DIR.mkdir(parents=True, exist_ok=True)
     report = gate.REPORT_DIR / f"end-to-end-{stamp}.json"
-    gate.write_json(report, {"git_sha": gate.git_sha(), "answer_model": args.answer_model,
+    gate.write_json(report, {"git_sha": gate.git_sha(), "answer_model": args.answer_model, "judge_model": args.judge_model,
                              "reranker_model": service.RERANKER_MODEL_ID, "summary": summary, "cases": rows})
     gate.write_json(gate.REPORT_DIR / f"end-to-end-{stamp}-answers.json", answers)
     print(json.dumps(summary, indent=1))

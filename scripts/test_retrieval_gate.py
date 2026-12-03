@@ -136,25 +136,31 @@ class GateTests(unittest.TestCase):
         class FakeBedrock:
             def converse(self, **kwargs):
                 text = kwargs["messages"][0]["content"][0]["text"]
-                reply = '{"candidate_ids":[1]}' if "rerank" in text else '#### [은혜의 복음]\n- 하나님의 은혜'
+                if kwargs["modelId"] == "judge":
+                    reply = '{"claims": 2, "unsupported": ["grace is earned"]}'
+                else:
+                    reply = '{"candidate_ids":[1]}' if "rerank" in text else '#### [은혜의 복음]\n- 하나님의 은혜'
                 return {"output": {"message": {"content": [{"text": reply}]}}}
 
         def fake_bedrock(service):
             service.bedrock = FakeBedrock()
         out = io.StringIO()
-        with patched_service(wrap=fake_bedrock), patch("record_planner_cases.time.sleep"), contextlib.redirect_stdout(out):
+        with patched_service(wrap=fake_bedrock), patch("time.sleep"), contextlib.redirect_stdout(out):
             code = end_to_end.main(["--index", str(self.index), "--cases", str(self.golden),
-                                    "--embeddings", str(self.embeddings), "--guardrail-id", "g"])
+                                    "--embeddings", str(self.embeddings), "--guardrail-id", "g", "--judge-model", "judge"])
         self.assertEqual(code, 0, out.getvalue())
         report_path = next(path for path in self.reports.glob("end-to-end-*.json") if "answers" not in path.name)
         report = json.loads(report_path.read_text())
         self.assertEqual(report["summary"]["passed"], 3)
         self.assertEqual(report["summary"]["answered"], 2)  # the negative abstained, so no answer call
+        self.assertEqual(report["summary"]["faithfulness"], {"judged": 2, "judge_errors": 0, "answers_fully_supported": 0,
+                                                             "claims": 4, "unsupported_claims": 2})
         grace = next(row for row in report["cases"] if row["id"] == "grace-semantic")
         self.assertEqual(grace["citation"]["status"], "pass")
         money = next(row for row in report["cases"] if row["id"] == "money-keyword")
         self.assertEqual(money["citation"]["status"], "fail")  # cites a sermon that was not retrieved
         self.assertNotIn("하나님의", report_path.read_text())  # answer text stays in the answers file
+        self.assertNotIn("grace is earned", report_path.read_text())
         self.assertIn("하나님의", next(self.reports.glob("end-to-end-*-answers.json")).read_text())
 
     def test_exit_1_names_the_regressed_case_with_ranks(self):
