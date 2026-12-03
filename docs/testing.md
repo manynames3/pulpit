@@ -62,8 +62,9 @@ Files:
 - `eval/retrieval-baseline.json` (reviewed baseline, not yet written)
 - `eval/fixture/archive.json.gz` (gitignored: it holds transcript text)
 
-The gate publishes the index payload with `publish_snapshot` into in-memory S3
-and vector fakes, sets the backend to `s3vectors`, and enters each golden case
+The gate publishes the index payload through `publish_vector_archive.publish`,
+the deployed publisher, into in-memory S3 and vector fakes, so it indexes English
+word forms exactly as the live snapshot does. It sets the backend to `s3vectors`, and enters each golden case
 through `find_relevant_sermons`, so the hidden-sermon filter, backend dispatch,
 sharded lexical search, and semantic search all run as in production. The fake
 vector store answers with exact cosine distance; S3 Vectors in production is
@@ -131,7 +132,7 @@ Exit codes:
 - `2`: incomplete or not comparable: missing index, baseline, embeddings file
   or recorded embedding, invalid recorded vector, empty golden set, baseline
   hashes that do not match the golden file, index payload, or embeddings file,
-  or any case that raised.
+  a corrupt input file, any case that raised, or any unexpected crash.
 
 Each run writes `eval/reports/retrieval-<run-id>.json` (gitignored; uploaded as
 a CI artifact when the gate runs) with per-case results, aggregates, mode,

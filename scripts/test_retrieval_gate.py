@@ -5,6 +5,7 @@ import contextlib
 import gzip
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -14,6 +15,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_eval_fixture as builder  # noqa: E402
 import evaluate_retrieval as gate  # noqa: E402
+import publish_vector_archive as publisher  # noqa: E402
 
 # Query words and the vector dimension a fake embedder lights up for each.
 KEYWORD_DIMS = {"grace": 0, "은혜": 0, "money": 1, "돈": 1}
@@ -160,6 +162,32 @@ class GateTests(unittest.TestCase):
         code, out = self.run_gate()
         self.assertEqual(code, 2)
         self.assertIn("missing baseline", out)
+
+    def test_exit_2_corrupt_inputs(self):
+        self.record_and_baseline()
+        self.baseline.write_text("{")
+        code, out = self.run_gate()
+        self.assertEqual(code, 2)
+        self.assertIn("invalid baseline", out)
+        self.index.write_bytes(self.index.read_bytes()[:100])
+        code, out = self.run_gate()
+        self.assertEqual(code, 2)
+        self.assertIn("invalid index", out)
+
+    def test_unexpected_crash_exits_2_not_1(self):
+        self.record_and_baseline()
+        # A directory as the baseline target makes main() raise outside its own handling.
+        result = subprocess.run([sys.executable, gate.__file__, "--index", str(self.index), "--golden", str(self.golden),
+                                 "--embeddings", str(self.embeddings), "--baseline", str(self.dir), "--update-baseline"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("IsADirectoryError", result.stderr)
+
+    def test_snapshot_is_built_by_the_deployed_publisher(self):
+        with patch.object(publisher, "publish_snapshot", wraps=publisher.publish_snapshot) as publish:
+            service, _ = gate.prepare_service(archive(), "record", {})
+        self.assertEqual(publish.call_count, 1)
+        self.assertEqual(service._archive_manifest["chunk_count"], 6)
 
     def test_exit_2_missing_embedding_never_falls_back_to_lexical(self):
         self.record_and_baseline()

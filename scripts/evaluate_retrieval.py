@@ -6,12 +6,13 @@
     python3 scripts/evaluate_retrieval.py --record-embeddings   # local only: call Titan, rewrite the recording
     python3 scripts/evaluate_retrieval.py --use-bedrock         # local only: live embeddings and reranker
 
-The index payload is published with publish_snapshot into in-memory S3 and vector fakes,
-and every case enters through find_relevant_sermons with the s3vectors backend.
+The index payload is published by publish_vector_archive.publish, the deployed publisher, into
+in-memory S3 and vector fakes, and every case enters through find_relevant_sermons with the s3vectors backend.
 Exit codes: 0 no regression, 1 measured regression, 2 incomplete or not comparable.
 """
 
 import argparse
+import contextlib
 import gzip
 import hashlib
 import importlib.util
@@ -21,9 +22,12 @@ import math
 import os
 import subprocess
 import sys
+import traceback
 import uuid
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,7 +56,7 @@ os.environ.setdefault("PASTOR_CONTACT", "test@example.com")
 os.environ.setdefault("ENVIRONMENT", "test")
 
 sys.path.insert(0, str(QUERY_SRC))
-from archive_store import ArchiveStore, publish_snapshot  # noqa: E402
+from archive_store import ArchiveStore  # noqa: E402
 
 
 class IncompleteRun(Exception):
@@ -108,11 +112,11 @@ def read_json(path, what):
     if not path.is_file():
         raise IncompleteRun(f"missing {what}: {path}")
     raw = path.read_bytes()
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
     try:
+        if raw[:2] == b"\x1f\x8b":
+            raw = gzip.decompress(raw)
         return json.loads(raw), sha256(raw)
-    except ValueError as error:
+    except (ValueError, OSError, EOFError, zlib.error) as error:
         raise IncompleteRun(f"invalid {what} {path}: {error}") from error
 
 
@@ -160,7 +164,13 @@ def prepare_service(payload, mode, embeddings):
     service = load_query_service()
     s3, vectors = MemoryS3(), CosineVectors()
     try:
-        manifest = publish_snapshot(s3, vectors, BUCKET, payload, INDEX_ARN, service.ENGLISH_LEXICAL_ALIASES)
+        # The deployed publisher chooses the alias map, so the gate indexes words exactly as production does.
+        import publish_vector_archive as publisher
+        s3.objects["transcripts/index.json"] = json.dumps(payload).encode()
+        with patch.object(publisher.boto3, "client", lambda name, **_: {"s3": s3, "s3vectors": vectors}[name]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            manifest = publisher.publish(BUCKET, "us-east-1", INDEX_ARN)
+        del s3.objects["transcripts/index.json"]
     except Exception as error:
         raise IncompleteRun(f"index payload cannot be published: {error}") from error
     service.RETRIEVAL_BACKEND = "s3vectors"
@@ -341,7 +351,11 @@ def main(argv=None):
 
     baseline = None
     if Path(args.baseline).is_file():
-        baseline, _ = read_json(args.baseline, "baseline")
+        try:
+            baseline, _ = read_json(args.baseline, "baseline")
+        except IncompleteRun as error:
+            print(f"INCOMPLETE: {error}")
+            return 2
     base_cases = (baseline or {}).get("cases", {})
     for row in rows:
         known = base_cases.get(row["id"], {}).get("status") == "known_failing"
@@ -439,4 +453,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:
+        # Python exits 1 on a traceback, which would read as a measured regression.
+        traceback.print_exc()
+        sys.exit(2)
