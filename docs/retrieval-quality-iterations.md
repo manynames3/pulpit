@@ -174,6 +174,8 @@ The harness can run in lexical-only mode against an exported `transcripts/index.
 
 Result: retrieval changes can be compared against repeatable queries instead of judged only by ad hoc manual searches.
 
+Replaced by [Iteration 16](#iteration-16-retrieval-quality-gate): this eval scored the legacy full-index path, which production no longer runs.
+
 ## Iteration 12: BM25-Style Lexical Ranking
 
 Chunk lexical scoring now uses BM25-style scoring with boosted fields for titles, topics, key themes, scripture references, descriptions, chunk metadata, and transcript text.
@@ -199,6 +201,46 @@ Query responses now include matched snippets for each source sermon so the front
 Answer-cache keys also include a cheap S3 marker for `transcripts/index.json` based on object metadata. When the index object changes, cached answers miss automatically and the Lambda warm index cache is cleared before retrieval reloads the archive.
 
 Result: users get better source verification, and repeated planning/reranking work costs less without adding new AWS resources.
+
+## Iteration 16: Retrieval Quality Gate
+
+Built 2026-12-02 against the export generated 2026-10-07T20:49:57Z (383 sermons, 8,751 chunks).
+
+**What it measures.** `scripts/evaluate_retrieval.py` publishes an index payload through the deployed publisher into in-memory fakes and runs 20 golden cases through `find_relevant_sermons` on the `s3vectors` backend. Query embeddings are 56 recorded Titan vectors. On the full export, the snapshot ID the gate builds equals the live one (`206130b90bef7f978a28652b`). The reranker is identity and subqueries come from the golden case, so neither the reranker nor the planner is measured.
+
+**It is a local command, not a CI gate.** The fixture holds transcript text and is not committed. CI runs the gate's own tests on synthetic sermons and skips the gate step.
+
+**Golden set.** Six original cases plus 14 new ones: 6 topical, 2 scripture, 2 comparison, 4 negative. Labels come from titles, metadata and text search, were confirmed by the owner, and were chosen without running the retriever.
+
+| Run (2026-12-02) | Passed | Mean recall@5 | MRR | Term-hit rate | Abstention |
+|---|---|---|---|---|---|
+| Fixture: 29 sermons, 994 chunks (gate baseline) | 17 of 20 | 1.00 | 0.85 | 1.00 | 0.25 |
+| Full archive: 383 sermons, 8,751 chunks | 15 of 20 | 0.90 | 0.75 | 0.93 | 0.25 |
+
+Recall and MRR are over the 10 cases with expected sermon IDs. Five fixture runs under five Python hash seeds gave identical reports, and two full-archive runs matched.
+
+**The fixture is easier than the archive.** The 3 MB cap leaves room for 15 expected sermons and 14 distractors; 116 lower-ranked distractors were dropped. Two cases fail on the full archive but pass on the fixture:
+
+- `en-cloud-column`: none of the top five sermons contains 구름기둥 in its returned text.
+- `ko-scripture-gal-6-9`: the expected sermon is not in the top five. 6장, 9절 and 본문 each match about 800 to 1,000 chunks, which is a likely cause but was not isolated.
+
+**Known failing on the fixture** (all three negatives also fail on the full archive):
+
+- `neg-ko-alien`: `korean_lexical_score` accepts an indexed token contained in the query term, so 외계인 matches 계 and 우주인 matches 주인.
+- `neg-ko-euthanasia` and `neg-en-climate-change`: there is no abstention rule beyond the 0.22 per-chunk semantic floor. On the fixture, chunks for these absent topics score up to 0.54 and 0.41.
+
+Only one negative passes, `neg-en-halloween`.
+
+**Break-it runs.** Each edit to `find_relevant_sermons_from_vectors` was run once on the fixture and then restored.
+
+| Break | Exit | Cases that regressed | Mean recall@5 | MRR |
+|---|---|---|---|---|
+| Discard semantic candidates | 1 | `en-cloud-column`, `en-unanswered-prayer` (rank 2 to 4) | 0.967 | 0.725 |
+| Discard lexical candidates | 1 | `en-cloud-column`, `en-money`, `en-fail-word-forms`, `ko-archaeology-forms`, `en-death-source-cards`, `ko-nazirite`, `en-tower-of-babel`, `en-scripture-1cor-7-5` | 0.700 | 0.525 |
+
+Only two cases noticed the loss of all semantic candidates, so a partial semantic regression could still pass.
+
+**Found, not fixed.** `publish_vector_archive.py` passes the English alias map in the wrong direction, so the live snapshot indexes "failure" as `failure` while queries look for `fail`. The gate reproduces this. `en-fail-word-forms` passes on both the fixture and the full archive.
 
 ## Current Behavior
 
@@ -230,7 +272,7 @@ The current query path is:
 
 The smallest high-impact next steps are:
 
-- Fill in `expected_sermon_ids` in `eval/retrieval-golden.json` as staff validates useful results.
+- Add golden cases that exercise the semantic path, and consider a larger fixture cap for local use.
 - Keep extending `lambda/query/retrieval_synonyms.json` with church-specific bilingual terms.
 - Store user feedback on which returned sermon was actually useful.
 - Add admin tools for preferred sermons, hidden sermons, and curated topic mappings.

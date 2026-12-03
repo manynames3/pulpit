@@ -58,8 +58,8 @@ Files:
 - `scripts/build_eval_fixture.py` (fixture builder)
 - `scripts/test_retrieval_gate.py` (tests for both, synthetic sermons, run in CI)
 - `eval/retrieval-golden.json` (golden cases)
-- `eval/query-embeddings.json` (recorded Titan query embeddings, not yet recorded)
-- `eval/retrieval-baseline.json` (reviewed baseline, not yet written)
+- `eval/query-embeddings.json` (56 recorded Titan query embeddings)
+- `eval/retrieval-baseline.json` (baseline for the private fixture)
 - `eval/fixture/archive.json.gz` (gitignored: it holds transcript text)
 
 The gate publishes the index payload through `publish_vector_archive.publish`,
@@ -73,9 +73,10 @@ SHA-256 of the exact text passed to `embed_text`); the reranker is identity and
 subqueries come from the golden case, so the planner and reranker are not
 exercised.
 
-Status today: no fixture, recording, or baseline exists yet, so
-`python3 scripts/evaluate_retrieval.py` exits 2. There is no gate over real
-archive data yet. The CI "Retrieval Quality Gate" step runs only when
+Status on 2026-12-02: the recording and baseline are committed; the fixture is
+private, so the real gate is a local command and a fresh clone exits 2. Results
+are in [Iteration 16](retrieval-quality-iterations.md#iteration-16-retrieval-quality-gate).
+The CI "Retrieval Quality Gate" step runs only when
 `eval/fixture/archive.json.gz` is committed, and the fixture is not committed
 while transcript text stays private; until then the gate is a local command.
 
