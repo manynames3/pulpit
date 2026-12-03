@@ -31,6 +31,7 @@ from pathlib import Path
 from botocore.exceptions import ClientError
 from archive_store import ArchiveStore, ArchiveUnavailable, english_token
 from citation_check import check_citations, withheld_answer
+from scripture import match_level, references
 
 s3       = boto3.client("s3")
 bedrock  = boto3.client("bedrock-runtime")
@@ -74,9 +75,11 @@ MIN_RELEVANCE_SCORE = 0.35
 EXPANDED_RELEVANCE_SCORE = 0.30
 MIN_HYBRID_SCORE = 0.28
 MIN_CHUNK_SEMANTIC_SCORE = 0.22
+# Index: scripture.match_level. Larger than any lexical bonus, so a named passage outranks word overlap.
+SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
 # Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
 MIN_SEMANTIC_ONLY_SCORE = 0.60
-RETRIEVAL_VERSION = "v19-korean-compounds-abstention"
+RETRIEVAL_VERSION = "v20-scripture-references"
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -580,6 +583,20 @@ def find_relevant_sermons(question, retrieval_config=None, question_analysis=Non
     return find_relevant_sermons_by_sermon_embedding(index, entries_with_embeddings, question, retrieval_config)
 
 
+def scripture_levels(index, question):
+    """Map sermon IDs whose title or scripture metadata names a passage in the question to their match level."""
+    wanted = references(question)
+    if not wanted:
+        return {}
+    levels = {}
+    for entry in index:
+        texts = [entry.get("title", ""), *(entry.get("scripture_references") or [])]
+        level = match_level(wanted, [ref for text in texts for ref in references(text)])
+        if level:
+            levels[entry["sermon_id"]] = level
+    return levels
+
+
 def find_relevant_sermons_from_vectors(index, question, retrieval_config, question_analysis):
     manifest = _archive_manifest
     entries = {entry["sermon_id"]: entry for entry in index}
@@ -605,8 +622,16 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
             hit = candidates.setdefault(cid, {"entry": entries[sid], "sermon_id": sid,
                 "chunk_id": cid, "semantic_score": 0.0, "lexical_score": 0.0})
             hit["semantic_score"] = max(hit["semantic_score"], score)
+    levels = scripture_levels(index, question)
+    for sid in set(levels) - {hit["sermon_id"] for hit in candidates.values()}:
+        # Sermons on the passage can miss both candidate lists; the passage is usually read at the start.
+        chunk = archive_store.hydrate(manifest, [sid])[0]["chunks"][0]
+        cid = chunk["chunk_id"]
+        candidates[cid] = {"entry": entries[sid], "sermon_id": sid, "chunk_id": cid,
+                           "semantic_score": 0.0, "lexical_score": 1.0}
     for hit in candidates.values():
-        hit["score"] = hit["combined_score"] = hit["semantic_score"] + lexical_bonus(hit["lexical_score"])
+        hit["score"] = hit["combined_score"] = (hit["semantic_score"] + lexical_bonus(hit["lexical_score"])
+                                                + SCRIPTURE_BONUS[levels.get(hit["sermon_id"], 0)])
     ranked = sorted(candidates.values(), key=lambda h: h["score"], reverse=True)
     if literal:
         ranked = [h for h in ranked if h["lexical_score"] > 0]

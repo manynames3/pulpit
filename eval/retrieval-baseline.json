@@ -4,7 +4,7 @@
   "cases": 20,
   "errored": 0,
   "mean_recall_at_5": 1.0,
-  "mrr": 0.9,
+  "mrr": 0.95,
   "passed": 20,
   "term_hit_rate": 1.0
  },
@@ -71,7 +71,7 @@
    "status": "pass"
   },
   "ko-scripture-gal-6-9": {
-   "first_rank": 2,
+   "first_rank": 1,
    "status": "pass"
   },
   "neg-en-climate-change": {
@@ -97,6 +97,6 @@
   "index_sha256": "186666d1c1b15a3b9ef8c7d96f30c5d4a64940d4fc3d0824d0a6f34cfcaced8c"
  },
  "mode": "replay",
- "retrieval_version": "v19-korean-compounds-abstention",
+ "retrieval_version": "v20-scripture-references",
  "synonym_config_version": "v1"
 }

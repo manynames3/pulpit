@@ -12,6 +12,7 @@ from botocore.exceptions import ClientError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lambda/query"))
 from archive_store import ArchiveStore, ArchiveUnavailable, MANIFEST_KEY, publish_snapshot
+import scripture
 import test_korean_search as legacy_tests
 service = legacy_tests.query_service
 
@@ -130,6 +131,29 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(retrieve("목사님이 안락사에 대해 설교하신 적이 있나요?", 0.56), [])
         self.assertTrue(retrieve("목사님이 안락사에 대해 설교하신 적이 있나요?", 0.65))
         self.assertTrue(retrieve("What has the pastor said about euthanasia?", 0.56))
+
+    def test_references_parse_korean_english_ranges_and_ordinary_words(self):
+        def parsed(text):
+            return [(scripture.BOOKS[b][2], c, v, w) for b, c, v, w in scripture.references(text)]
+        self.assertEqual(parsed("갈 6:9"), [("Galatians", 6, 9, 9)])
+        self.assertEqual(parsed("갈라디아서 6장 9절을 본문으로"), [("Galatians", 6, 9, 9)])
+        self.assertEqual(parsed("Which sermon is based on 1 Corinthians 7:5?"), [("1_Corinthians", 7, 5, 5)])
+        self.assertEqual(parsed("Psalm 67"), [("Psalm|Psalms", 67, None, None)])
+        self.assertEqual(parsed("신 3:23-28/눅 22:39-44"), [("Deuteronomy", 3, 23, 28), ("Luke", 22, 39, 44)])
+        self.assertEqual([c for _, c, _, _ in parsed("열왕기하 6장 24절 - 8장 6절")], [6, 7, 8])
+        self.assertEqual(parsed("오전 10시 30분, 전 3번, 시 5개"), [])
+        self.assertEqual([scripture.match_level(scripture.references("갈 6:9"), scripture.references(t))
+                          for t in ("갈 6:7-10", "갈 6:1-5", "갈 5:9")], [2, 1, 0])
+
+    def test_named_passage_is_found_through_abbreviated_metadata(self):
+        payload = fixture()
+        payload["sermons"][1]["scripture_references"] = ["갈 6:9"]
+        manifest = publish_snapshot(self.s3, self.vectors, "bucket", payload, "index", self.aliases)
+        with patch.multiple(service, archive_store=self.store, _archive_manifest=manifest, embed_text=Mock(return_value=None),
+                            rerank_evidence_chunks=lambda q, a, hits: hits):
+            result = service.find_relevant_sermons_from_vectors(
+                manifest["sermons"], "갈라디아서 6장 9절을 본문으로 한 설교가 있나요?", {}, {})
+        self.assertEqual(result[0]["sermon_id"], "money")
 
     def test_invalid_embeddings_do_not_publish(self):
         before = self.s3.objects[MANIFEST_KEY]
