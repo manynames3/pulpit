@@ -42,8 +42,6 @@ INDEX_ARN = "eval-index"
 
 os.environ.setdefault("AWS_EC2_METADATA_DISABLED", "true")
 os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
-os.environ.setdefault("AWS_ACCESS_KEY_ID", "test")
-os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "test")
 os.environ.setdefault("BEDROCK_MODEL_PLANNER", "amazon.nova-lite-v1:0")
 os.environ.setdefault("BEDROCK_MODEL_RERANKER", "amazon.nova-lite-v1:0")
 os.environ.setdefault("BEDROCK_MODEL_ANSWER", "amazon.nova-lite-v1:0")
@@ -161,6 +159,9 @@ def load_query_service():
 
 def prepare_service(payload, mode, embeddings):
     """Publish the payload into in-memory fakes and point a fresh query_service at them."""
+    if mode == "replay":
+        # Replay must never reach AWS; live modes need the caller's own credentials, e.g. from ~/.aws.
+        os.environ["AWS_ACCESS_KEY_ID"] = os.environ["AWS_SECRET_ACCESS_KEY"] = "test"
     service = load_query_service()
     s3, vectors = MemoryS3(), CosineVectors()
     try:
