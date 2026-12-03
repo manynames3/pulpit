@@ -192,6 +192,8 @@ class GateTests(unittest.TestCase):
             service, _ = gate.prepare_service(archive(), "record", {})
         self.assertEqual(publish.call_count, 1)
         self.assertEqual(service._archive_manifest["chunk_count"], 6)
+        # The index must normalise English forms with the same map the query side uses.
+        self.assertEqual(publish.call_args.args[5], service.ENGLISH_LEXICAL_ALIASES)
 
     def test_exit_2_missing_embedding_never_falls_back_to_lexical(self):
         self.record_and_baseline()

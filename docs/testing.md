@@ -64,7 +64,8 @@ Files:
 
 The gate publishes the index payload through `publish_vector_archive.publish`,
 the deployed publisher, into in-memory S3 and vector fakes, so it indexes English
-word forms exactly as the live snapshot does. It sets the backend to `s3vectors`, and enters each golden case
+word forms exactly as the next published snapshot will. The live snapshot predates the
+alias-direction fix, so its ID differs from the gate's until it is republished. It sets the backend to `s3vectors`, and enters each golden case
 through `find_relevant_sermons`, so the hidden-sermon filter, backend dispatch,
 sharded lexical search, and semantic search all run as in production. The fake
 vector store answers with exact cosine distance; S3 Vectors in production is
