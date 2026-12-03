@@ -30,6 +30,7 @@ from pathlib import Path
 
 from botocore.exceptions import ClientError
 from archive_store import ArchiveStore, ArchiveUnavailable, english_token
+from citation_check import check_citations, withheld_answer
 
 s3       = boto3.client("s3")
 bedrock  = boto3.client("bedrock-runtime")
@@ -404,6 +405,14 @@ def answer_question(question, user_id="anonymous", user_groups="member", cache_o
             "Relevant sermons were found, but answer generation is temporarily unavailable. Review the sermons and excerpts below, or try again shortly."
         )
     print(f"Answer duration_ms={int((time.perf_counter() - stage_start) * 1000)}")
+    citation_check = check_citations(answer, sermons)
+    print(f"Citation check: status={citation_check['status']} citations={len(citation_check['citations'])} "
+          f"unresolved={len(citation_check['unresolved'])}")
+    answer_withheld_reason = None
+    if citation_check["status"] == "fail" and os.environ.get("PULPIT_CITATION_ENFORCE") == "1":
+        answer = withheld_answer(answer_language)
+        answer_generation_unavailable = True
+        answer_withheld_reason = citation_check["reason"]
 
     # 5. Cache + audit log.
     sources = [
@@ -421,7 +430,10 @@ def answer_question(question, user_id="anonymous", user_groups="member", cache_o
         "sources": sources,
         "answer_language": answer_language,
         "answer_generation_unavailable": answer_generation_unavailable,
+        "citation_check": citation_check,
     }
+    if answer_withheld_reason:
+        result["answer_withheld_reason"] = answer_withheld_reason
     cache_answer(question, result, answer_language, retrieval_config, index_marker)
     log_query(
         user_id,
@@ -431,7 +443,7 @@ def answer_question(question, user_id="anonymous", user_groups="member", cache_o
         question_type=question_analysis.get("type"),
         subquery_count=len(question_analysis.get("subqueries") or []),
     )
-    log_retrieval_eval(user_id, question, answer, sermons, retrieval_config)
+    log_retrieval_eval(user_id, question, answer, sermons, retrieval_config, citation_check)
 
     return result
 
@@ -2329,6 +2341,8 @@ def check_cache(question, preferred_language="en", retrieval_config=None, index_
                 "sermons_searched": int(item.get("sermons_searched", 0)),
                 "sources":          json.loads(json.dumps(sources, default=float)),
                 "answer_generation_unavailable": bool(item.get("answer_generation_unavailable", False)),
+                "citation_check": item.get("citation_check"),
+                **({"answer_withheld_reason": item["answer_withheld_reason"]} if item.get("answer_withheld_reason") else {}),
             }
     except Exception as e:
         print(f"Cache read error: {e}")
@@ -2346,6 +2360,8 @@ def cache_answer(question, result, preferred_language="en", retrieval_config=Non
             "preferredLanguage": normalize_language(preferred_language),
             "answer":           result["answer"],
             "answer_generation_unavailable": bool(result.get("answer_generation_unavailable", False)),
+            "citation_check":   result.get("citation_check"),
+            "answer_withheld_reason": result.get("answer_withheld_reason"),
             "sermons_searched": result.get("sermons_searched", 0),
             "sources":          json.loads(json.dumps(result.get("sources", [])), parse_float=Decimal),
             "retrievalVersion": RETRIEVAL_VERSION,
@@ -2380,7 +2396,7 @@ def log_query(user_id, user_groups, question, answer, question_type=None, subque
         print(f"Log error: {e}")
 
 
-def log_retrieval_eval(user_id, question, answer, sermons, retrieval_config):
+def log_retrieval_eval(user_id, question, answer, sermons, retrieval_config, citation_check=None):
     if not EVAL_TABLE:
         return
 
@@ -2408,6 +2424,7 @@ def log_retrieval_eval(user_id, question, answer, sermons, retrieval_config):
             "retrievalVersion": RETRIEVAL_VERSION,
             "configVersion": str((retrieval_config or {}).get("version", "default")),
             "topMatches": top_matches,
+            "citationCheck": citation_check,
             "expiresAt": int(now.timestamp()) + (90 * 86400),
         })
     except Exception as e:
