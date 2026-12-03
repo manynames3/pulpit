@@ -35,9 +35,24 @@ were sent, caches bypassed) and replayed against the original and the final code
 
 No golden case that passed before fails after.
 
+**One planner prompt revision.** The prompt now asks for one English and one Korean subquery first, each keeping the
+question's key nouns. The acceptance rule was fixed before the run (golden passes rise, no case lost, dev no worse) and the
+prompt was revised once. It was scored on golden and dev only, not test:
+
+| Live planner, final retrieval code | Old prompt | Revised prompt |
+|---|---|---|
+| Golden passed | 16/20 | 17/20 |
+| Golden recall@5 / MRR | 0.85 / 0.70 | 0.90 / 0.725 |
+| Golden abstention (4 cases) | 0.50 | 0.50 |
+| Dev passage recall@5 (not independent) | 1.000 | 1.000 |
+| Dev abstention | 0.667 [0.375, 0.875] | 0.750 [0.417, 0.958] |
+
+The gain is one golden case (`en-compare-census`), from one recording, and the intervals overlap. `en-unanswered-prayer`
+still fails.
+
 **With hand-written subqueries.** Golden went from 15/20 to 19/20 (recall@5 0.90 to 1.00, MRR 0.75 to 0.85). So the
-hand-written subqueries flatter the system by three cases, and **the planner is the next bottleneck**: for "prayers that God
-does not answer" its Korean subquery is mistranslated, and for the census comparison its Korean subquery drops the word census.
+hand-written subqueries flattered the system by three cases, and **the planner was the next bottleneck**. With the old prompt, for "prayers that God
+does not answer" its Korean subquery was mistranslated, and for the census comparison its Korean subquery dropped the word census.
 
 **Ablation before the scripture resolver** (hand-written subqueries; recall@5 / MRR / abstention):
 
@@ -83,7 +98,7 @@ scores 1.000 recall@5 on passages, so that ablation no longer tells the arms apa
   so test results did influence what was built next. No threshold was set from them.
 - **The abstention gain is partly circular.** The held-out negatives are topics whose words do not occur, and the rule tests
   for that. It does not cover absent topics whose words do occur: `neg-en-climate-change` and the four chess questions
-  still get sermons. With live planner output `neg-ko-alien` and four English dev questions do too.
+  still get sermons. With live planner output `neg-ko-alien` and some English dev questions (four with the old prompt, two with the revised one) do too.
 - **Golden numbers are in-sample.** The fixes were designed while looking at golden and dev cases.
 - **The test split was not fully blind.** The embedding recording scored dev and test together on the original code; the
   combined totals and a few case lines were seen before tuning.
@@ -99,7 +114,7 @@ The export is private, so a fresh clone cannot rerun the numbers. With it:
 ```bash
 python3 scripts/retrieval_ablation.py --index /path/to/transcripts/index.json --split dev
 python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
-python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json --golden eval/planner-golden.json --embeddings eval/planner-golden-embeddings.json
+python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json --golden eval/planner-v21-golden.json --embeddings eval/planner-v21-golden-embeddings.json
 ```
 
 `scripts/record_planner_cases.py` re-records planner output (needs AWS). Recording embeddings calls Titan and is paced at one request per second. The first, unpaced attempts drew 757 throttled

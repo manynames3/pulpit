@@ -89,7 +89,7 @@ Detailed architecture and operating notes:
 | Observability | CloudWatch Lambda/API logs by default, DynamoDB query audit log, retrieval eval table, CloudTrail log bucket, documented gaps for alarms/dashboards |
 | Cost | Static frontend, pay-per-use S3 Vectors without provisioned search compute, bounded candidate loading, answer/planner/reranker caches, local batched ingestion |
 | Operations | Runbook, deployment guide, teardown guide, troubleshooting notes, validation commands |
-| Testing | Korean/English retrieval regressions, snapshot/publication/cache tests, frontend error/polling tests, Terraform validation, and a local retrieval quality gate: 20 owner-reviewed cases on the production `s3vectors` path, 20 of 20 passing on a private 60-sermon fixture and 19 of 20 on the full archive, or 16 of 20 there with recorded live planner output (2026-12-03, undeployed branch). It is not a CI gate. See [limits](#retrieval-gate-limits) and [coverage and gaps](docs/testing.md) |
+| Testing | Korean/English retrieval regressions, snapshot/publication/cache tests, frontend error/polling tests, Terraform validation, and a local retrieval quality gate: 20 owner-reviewed cases on the production `s3vectors` path, 20 of 20 passing on a private 60-sermon fixture and 19 of 20 on the full archive, or 17 of 20 there with recorded live planner output (2026-12-03, undeployed branch). It is not a CI gate. See [limits](#retrieval-gate-limits) and [coverage and gaps](docs/testing.md) |
 | Documentation | Architecture doc, reviewer guide, ADRs, security/observability/cost/testing/deployment/teardown/tradeoff docs |
 
 ## Screenshots

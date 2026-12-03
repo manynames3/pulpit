@@ -79,7 +79,7 @@ MIN_CHUNK_SEMANTIC_SCORE = 0.22
 SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
 # Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
 MIN_SEMANTIC_ONLY_SCORE = 0.60
-RETRIEVAL_VERSION = "v20-scripture-references"
+RETRIEVAL_VERSION = "v21-planner-key-nouns"
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -473,6 +473,9 @@ def analyze_question(question: str, bedrock_client, retrieval_config=None) -> di
         "- Always generate at least one Korean subquery and one English subquery.\n"
         "- Keep subqueries concise and useful for retrieval from sermon titles, topics, scripture references, descriptions, and transcript chunks.\n"
         "- Use standard Korean Bible/church vocabulary when translating English concepts.\n"
+        "- Order subqueries with the most useful first: only the first two are searched.\n"
+        "- The first two must be one English and one Korean subquery, and each must keep every key noun of the question.\n"
+        "- Translate the meaning faithfully, keeping who does what. Do not add words such as sermon, pastor, or 설교.\n"
         "- Return ONLY the JSON object. No preamble. No markdown fences.\n\n"
         f"Question: {question}"
     )

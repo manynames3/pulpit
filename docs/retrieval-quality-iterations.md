@@ -244,7 +244,7 @@ Only one case noticed the loss of all semantic candidates, so a partial semantic
 
 ## Iteration 17: Korean Matching, Abstention and Bible References
 
-Branch `retrieval-improvements`, not deployed. The matcher accepts a shorter document word only before a derivational ending, compounds match as two whole words in a chunk, and retrieval abstains when no searched term occurs and no chunk scores 0.60. Bible references in the question are resolved against sermon metadata. Method, before/after numbers on golden, dev and test, and limits: [case study](rag-evaluation-case-study.md). The `publish_vector_archive.py` alias direction is still unfixed.
+Branch `retrieval-improvements`, not deployed. The matcher accepts a shorter document word only before a derivational ending, compounds match as two whole words in a chunk, and retrieval abstains when no searched term occurs and no chunk scores 0.60. Bible references in the question are resolved against sermon metadata. The planner prompt orders one English and one Korean subquery first and keeps key nouns. Method, before/after numbers on golden, dev and test, and limits: [case study](rag-evaluation-case-study.md). The `publish_vector_archive.py` alias direction is still unfixed.
 
 ## Current Behavior
 
