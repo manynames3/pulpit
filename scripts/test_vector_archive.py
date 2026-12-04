@@ -155,6 +155,17 @@ class SnapshotTests(unittest.TestCase):
                 manifest["sermons"], "갈라디아서 6장 9절을 본문으로 한 설교가 있나요?", {}, {})
         self.assertEqual(result[0]["sermon_id"], "money")
 
+    def test_a_named_date_finds_that_sermon_but_verse_ranges_are_not_dates(self):
+        self.assertEqual(service.question_dates("2026년 11월 29일, 12/6/2026, Nov 1st, 2026-02-01 설교"),
+                         {(2026, 11, 29), (2026, 12, 6), (None, 11, 1), (2026, 2, 1)})
+        self.assertEqual(service.question_dates("창세기 20장 1-18절, 갈 6:9, 13월 40일, 3.5 years"), set())
+        manifest = publish_snapshot(self.s3, self.vectors, "bucket", fixture(), "index", self.aliases)
+        for question in ("2월 1일 설교에서 무엇을 말씀하셨나요?", "What was the February 1 sermon about?"):
+            with patch.multiple(service, archive_store=self.store, _archive_manifest=manifest, embed_text=Mock(return_value=None),
+                                rerank_evidence_chunks=lambda q, a, hits: list(reversed(hits))):
+                result = service.find_relevant_sermons_from_vectors(manifest["sermons"], question, {}, {})
+            self.assertEqual(result[0]["sermon_id"], "money")
+
     def test_reranker_order_ranks_sermons_but_a_named_passage_stays_first(self):
         def top(question, rerank, ark_refs=()):
             payload = fixture()
