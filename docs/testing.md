@@ -166,7 +166,8 @@ retrieved sources with no citation fails. No-results, crisis-redirect, and
 answer-unavailable messages are skipped. The check does not confirm that claims
 are supported by the sermons. Bracketed Bible references, short editorial
 insertions such as `[He]`, and quotes found verbatim in a retrieved excerpt are not
-counted as citations, and a shortened title (with at most that sermon's date)
+counted as citations, and a shortened title (with at most that sermon's date and
+ordinal)
 resolves to its sermon.
 
 It is report-only: the result is attached as `citation_check`, cached with the

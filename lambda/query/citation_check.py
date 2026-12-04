@@ -42,13 +42,14 @@ def resolves(citation, sermons):
                             key=len, reverse=True):
             rest = rest.replace(piece, " ")
         # Ordinals name the numbered SERMON blocks in the prompt, so they resolve only within the count.
-        rest = re.sub(rf"(?:sermon|설교)\s*{number}(?!\d)", " ", rest)
+        ordinal = rf"(?:sermon|설교)\s*{number}(?!\d)"
+        rest = re.sub(ordinal, " ", rest)
         # Matched pieces may be combined; anything left beyond separators is an unknown source.
         if rest != citation and not rest.strip(SEPARATORS):
             return True
-        # Models shorten long titles; a piece of this sermon's title, with at most its own date, is this sermon.
+        # Models shorten long titles; a piece of this sermon's title, with at most its own date and ordinal, is this sermon.
         date = normalize(sermon.get("date"))
-        core = loose(citation.replace(date, " ") if date else citation)
+        core = loose(re.sub(ordinal, " ", citation.replace(date, " ") if date else citation))
         if len(core) >= 4 and core in loose(sermon.get("title")):
             return True
     return False

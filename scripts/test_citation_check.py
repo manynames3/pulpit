@@ -65,7 +65,8 @@ class CitationCheckTests(unittest.TestCase):
         result = check_citations(answer, sermons)
         self.assertEqual((result["status"], result["citations"]), ("pass", ["결혼에 관하여 - 창세기 — 2025-10-12"]))
         # A title piece with another date, a made-up title, or a note is still an unknown source.
-        for span in ("[결혼에 관하여 — 2024-01-01]", "[Other Sermon]", "[Same sermon]"):
+        self.assertEqual(check_citations('[Sermon 1 — "결혼에 관하여"]', sermons)["status"], "pass")
+        for span in ("[결혼에 관하여 — 2024-01-01]", "[Other Sermon]", "[Same sermon]", '[Sermon 2 — "결혼에 관하여"]'):
             self.assertEqual(check_citations(f"[결혼에 관하여] {span}", sermons)["status"], "fail", span)
         # Only bracketed references and quotes is an answer that cites no sermon.
         self.assertEqual(check_citations("[1 Kings 14]", sermons)["reason"], "answer cites no retrieved sermon")
