@@ -498,7 +498,7 @@ def analyze_question(question: str, bedrock_client, retrieval_config=None) -> di
             messages=[{"role": "user", "content": [{"text": prompt}]}],
             inferenceConfig={"maxTokens": 500, "temperature": 0.0}
         )
-        raw = resp["output"]["message"]["content"][0]["text"]
+        raw = reply_text(resp)
         parsed = extract_json_object(raw)
         if not isinstance(parsed, dict):
             return fallback
@@ -1007,7 +1007,7 @@ def rerank_evidence_chunks(question, question_analysis, chunk_hits):
             messages=[{"role": "user", "content": [{"text": prompt}]}],
             inferenceConfig={"maxTokens": 900, "temperature": 0.0}
         )
-        raw = resp["output"]["message"]["content"][0]["text"]
+        raw = reply_text(resp)
         parsed = extract_json_object(raw)
         numbers = parsed.get("candidate_ids", []) if isinstance(parsed, dict) else []
         ordered_ids = list(dict.fromkeys(
@@ -1730,7 +1730,7 @@ def expand_query_variants(question):
             messages=[{"role": "user", "content": [{"text": prompt}]}],
             inferenceConfig={"maxTokens": 300, "temperature": 0.0}
         )
-        raw = resp["output"]["message"]["content"][0]["text"]
+        raw = reply_text(resp)
         variants = parse_query_expansion_response(raw)
         _query_variant_cache[cache_key] = variants
         return variants
@@ -2266,6 +2266,11 @@ def system_prompt_for_language(preferred_language):
     return f"{SYSTEM_PROMPT}\n{language_rule}\n{format_rule}"
 
 
+def reply_text(resp):
+    """The reply's text; newer models can put a reasoning block before it."""
+    return next(block["text"] for block in resp["output"]["message"]["content"] if "text" in block)
+
+
 def invoke_bedrock(prompt, preferred_language="en"):
     resp = bedrock.converse(
         modelId=ANSWER_MODEL_ID,
@@ -2278,7 +2283,7 @@ def invoke_bedrock(prompt, preferred_language="en"):
             "trace":               "disabled"
         }
     )
-    return resp["output"]["message"]["content"][0]["text"]
+    return reply_text(resp)
 
 
 # ── CACHE ──────────────────────────────────────────────────────────────────
