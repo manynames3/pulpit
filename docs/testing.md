@@ -135,6 +135,10 @@ in the excerpts; claims with no span count as unsupported. The report holds
 only counts; claims, quotes and the excerpts the answer saw go to the answers
 file so the judge can be checked by hand. Judge calls are paced at 12 seconds (5 requests
 per minute quota).
+`python3 scripts/check_claim_support.py eval/reports/end-to-end-<time>-answers.json`
+then asks, for each quoted claim, whether the answer's own words assert anything the
+excerpt around the quote does not (material, minor, supported); output goes to a
+gitignored `-support.json` beside the answers file.
 
 Exit codes:
 

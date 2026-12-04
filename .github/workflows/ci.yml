@@ -46,7 +46,7 @@ jobs:
         run: ./scripts/build-lambda.sh
 
       - name: Python Syntax Check
-        run: python -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py
+        run: python -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py scripts/check_claim_support.py
 
       - name: Retrieval Regression Tests
         run: |
@@ -56,7 +56,7 @@ jobs:
       - name: Retrieval Gate and Citation Check Tests
         run: |
           python scripts/test_retrieval_gate.py
-          python scripts/test_citation_check.py
+          python scripts/test_citation_check.py scripts/check_claim_support.py
 
       - name: Retrieval Quality Gate
         if: hashFiles('eval/fixture/archive.json.gz') != ''
