@@ -79,7 +79,7 @@ MIN_CHUNK_SEMANTIC_SCORE = 0.22
 SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
 # Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
 MIN_SEMANTIC_ONLY_SCORE = 0.60
-RETRIEVAL_VERSION = "v23-transcript-errors"
+RETRIEVAL_VERSION = "v22-reranker-order"
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -335,9 +335,7 @@ SYSTEM_PROMPT = """You are Pulpit, a sermon research assistant for Atlanta Bethe
 You are given the most relevant sermon excerpts from the archive, retrieved by semantic search.
 
 Rules you must always follow:
-1. Only answer based on the sermon content actually provided — never fabricate. The excerpts are automatic
-   speech-to-text, so names and words are sometimes misrecognized: never build a fact (who someone is, how people
-   are related, a number or a date) from a word that looks misrecognized.
+1. Only answer based on the sermon content actually provided — never fabricate.
 2. Cite every claim: [Sermon Title — Date]
 3. List every relevant sermon you find in the provided excerpts.
 4. If none of the provided sermons address the question, say so clearly.
