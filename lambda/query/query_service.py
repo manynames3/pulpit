@@ -79,7 +79,7 @@ MIN_CHUNK_SEMANTIC_SCORE = 0.22
 SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
 # Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
 MIN_SEMANTIC_ONLY_SCORE = 0.60
-RETRIEVAL_VERSION = "v23-citation-repair"
+RETRIEVAL_VERSION = "v24-date-pin"
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -601,6 +601,41 @@ def scripture_levels(index, question):
     return levels
 
 
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+DATE_PATTERNS = (  # (year, month, day) groups; dashes only in full ISO dates, so verse ranges like 1-18 never match
+    (re.compile(r"(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일"), (1, 2, 3)),
+    (re.compile(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b"), (1, 2, 3)),
+    (re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d/])"), (3, 1, 2)),
+    (re.compile(r"\b(%s)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4})(?![\d-]))?" % "|".join(MONTHS), re.I), (3, 1, 2)),
+)
+
+
+def question_dates(question):
+    """Dates named in the question as (year or None, month, day)."""
+    found = set()
+    for pattern, (y, m, d) in DATE_PATTERNS:
+        for match in pattern.finditer(question or ""):
+            month = match.group(m)
+            month = MONTHS.index(month[:3].lower()) + 1 if month.isalpha() else int(month)
+            day, year = int(match.group(d)), match.group(y)
+            if 1 <= month <= 12 and 1 <= day <= 31:
+                found.add((int(year) if year else None, month, day))
+    return found
+
+
+def date_levels(index, question):
+    """Sermon IDs preached on a date the question names (any year when it names none), at the top match level."""
+    wanted = question_dates(question)
+    levels = {}
+    for entry in index:
+        parts = (entry.get("date") or "").split("-")
+        if len(parts) == 3 and all(p.isdigit() for p in parts):
+            year, month, day = map(int, parts)
+            if (year, month, day) in wanted or (None, month, day) in wanted:
+                levels[entry["sermon_id"]] = 2
+    return levels
+
+
 def find_relevant_sermons_from_vectors(index, question, retrieval_config, question_analysis):
     manifest = _archive_manifest
     entries = {entry["sermon_id"]: entry for entry in index}
@@ -626,9 +661,9 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
             hit = candidates.setdefault(cid, {"entry": entries[sid], "sermon_id": sid,
                 "chunk_id": cid, "semantic_score": 0.0, "lexical_score": 0.0})
             hit["semantic_score"] = max(hit["semantic_score"], score)
-    levels = scripture_levels(index, question)
+    levels = {**scripture_levels(index, question), **date_levels(index, question)}
     for sid in set(levels) - {hit["sermon_id"] for hit in candidates.values()}:
-        # Sermons on the passage can miss both candidate lists; the passage is usually read at the start.
+        # Sermons on the passage or date can miss both candidate lists; the passage is usually read at the start.
         chunk = archive_store.hydrate(manifest, [sid])[0]["chunks"][0]
         cid = chunk["chunk_id"]
         candidates[cid] = {"entry": entries[sid], "sermon_id": sid, "chunk_id": cid,
@@ -664,7 +699,7 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
     # Score order is what the reranker sees and falls back to, so ranking without it is unchanged.
     expanded.sort(key=lambda hit: hit.get("score", hit["combined_score"]), reverse=True)
     reranked = rerank_evidence_chunks(question, question_analysis or {}, expanded)
-    # Sermons naming the question's passage stay ahead of the reranker: that match is metadata, not judgement.
+    # Sermons naming the question's passage or date stay ahead of the reranker: that match is metadata, not judgement.
     reranked.sort(key=lambda hit: levels.get(hit["entry"].get("sermon_id"), 0), reverse=True)
     return collapse_chunk_hits_to_sermons(reranked, retrieval_config, ordered=True)
 
