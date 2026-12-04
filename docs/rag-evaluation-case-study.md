@@ -133,6 +133,13 @@ the count still fail. Results on fresh answers:
 | Fail: other | 1 (a title with a typo) | 1 (quotes reworded from the transcript) |
 | Cited a sermon that was not retrieved | 0 | 0 |
 
+**The typo was the answer model miscopying Korean.** After deploy, live answers cited real retrieved sermons with one
+syllable changed (저녁 as 저녕, 있나니 as 애나니); neither form occurs anywhere in the archive. `repair_citations` now
+rewrites a cited span to the retrieved title when exactly one Hangul syllable differs, only toward a sermon that was
+retrieved, and the check still judges the result. The report records whether the repair changed each answer. On a fresh
+run it changed 1 golden answer and no dev answers. Golden then passed 21 of 22, the best of any run, with the remaining
+failure a correct refusal. Dev stayed at 26 of 30: three correct refusals and one bracketed English translation of a Korean line.
+
 **The answer model catches what abstention misses.** Retrieval returned sermons for 8 golden and dev questions about
 topics the archive does not cover. All 8 answers say that no sermon addresses the topic (read by hand, not by a model
 judge); some then mention a related use, such as a sermon that uses chess as an illustration.
