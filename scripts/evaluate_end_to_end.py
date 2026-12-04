@@ -7,14 +7,16 @@ Retrieval runs exactly as in the gate (deployed publisher, in-memory fakes, reco
 recorded planner output). Only the reranker and the answer model are live, with the deployed model IDs and
 guardrail, so the retrieval half is comparable with evaluate_retrieval.py and the answers are checked with the
 same report-only citation check the Lambda runs. Transcript excerpts go to Bedrock in the owner's account, as
-in production. With --judge-model a stronger model counts answer claims the excerpts do not support. The report
-fields are IDs, ranks, scores and counts; answer text and the judge's unsupported claims are written only to the
+in production. With --judge-model a stronger model quotes the excerpt span behind each answer claim, and the
+script checks each quote is really in the excerpts; claims with no span count as unsupported. The report
+fields are IDs, ranks, scores and counts; answer text, claims and quotes are written only to the
 gitignored eval/reports/ directory. Exit codes: 0 complete, 2 incomplete (a Bedrock call failed).
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -24,11 +26,14 @@ import evaluate_retrieval as gate
 from record_planner_cases import StrictClient
 
 DEPLOYED_ANSWER_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"  # environments/dev/terraform.tfvars
-JUDGE_PROMPT = """You check whether an answer is supported by the sermon excerpts it was written from.
+JUDGE_PROMPT = """You check whether an answer is supported by the sermon excerpts it was written from. The excerpts are
+speech-to-text transcripts in Korean, often with recognition errors.
 List the answer's claims about what the sermons or the pastor say. Ignore headings, citations, and statements that the
-excerpts do not cover a topic. A claim is supported if the excerpts state it or clearly imply it; a translation or
-paraphrase of the excerpts counts as supported. Return ONLY a JSON object:
-{"claims": <number of claims>, "unsupported": ["<short English paraphrase of each unsupported claim>"]}
+excerpts do not cover a topic. For each claim, search the whole excerpt text for support and copy the shortest exact
+span (5 to 40 characters, copied character for character from the excerpts, not translated) that states or clearly
+implies it. A translation or paraphrase of the excerpts counts as supported. Use null only if no span supports it.
+Return ONLY a JSON object:
+{"claims": [{"claim": "<short English paraphrase>", "evidence": "<exact excerpt span>" or null}]}
 
 EXCERPTS AND QUESTION:
 %s
@@ -37,16 +42,27 @@ ANSWER:
 %s"""
 
 
+def squash(text):
+    return re.sub(r"[\s.,!?·…\"'“”‘’]", "", text or "")
+
+
 def judge(service, model, prompt, answer):
-    """Ask a different, stronger model to count claims the excerpts do not support."""
+    """Ask a different, stronger model for each claim's supporting span; code checks every span is really there."""
     time.sleep(12)  # judge models carry small per-minute request quotas (5 for Opus 4.6 here)
     resp = service.bedrock.converse(modelId=model, messages=[{"role": "user", "content": [{"text": JUDGE_PROMPT % (prompt, answer)}]}],
-                                    inferenceConfig={"maxTokens": 3000, "temperature": 0.0})
+                                    inferenceConfig={"maxTokens": 6000, "temperature": 0.0})
     raw = resp["output"]["message"]["content"][0]["text"]
     parsed = service.extract_json_object(raw)
-    if not isinstance(parsed, dict) or not isinstance(parsed.get("claims"), int) or not isinstance(parsed.get("unsupported"), list):
+    claims = parsed.get("claims") if isinstance(parsed, dict) else None
+    if not isinstance(claims, list) or not all(isinstance(claim, dict) for claim in claims):
         return {"error": "judge reply was not the expected JSON"}, raw
-    return {"claims": parsed["claims"], "unsupported": len(parsed["unsupported"])}, parsed["unsupported"]
+    context = squash(prompt)
+    for claim in claims:
+        evidence = claim.get("evidence")
+        # A quoted span that is not in the excerpts means the judge's "supported" cannot be trusted.
+        claim["status"] = "unsupported" if not evidence else "quoted" if squash(evidence) in context else "quote_not_found"
+    count = lambda status: sum(claim["status"] == status for claim in claims)
+    return {"claims": len(claims), "unsupported": count("unsupported"), "quote_not_found": count("quote_not_found")}, claims
 
 
 def run_case(service, case, judge_model=None):
@@ -63,9 +79,9 @@ def run_case(service, case, judge_model=None):
     row["citation"] = {"status": check["status"], "reason": check.get("reason"),
                        "citations": len(check["citations"]), "unresolved": len(check["unresolved"])}
     if judge_model:
-        row["faithfulness"], unsupported = judge(service, judge_model, prompt, answer)
+        row["faithfulness"], claims = judge(service, judge_model, prompt, answer)
         # The context is kept (gitignored) so a person can check the judge against what the answer model saw.
-        return row, {"answer": answer, "unsupported": unsupported, "context": prompt}
+        return row, {"answer": answer, "claims": claims, "context": prompt}
     return row, answer
 
 
@@ -76,9 +92,10 @@ def summarize(rows):
         statuses[citation["status"]] = statuses.get(citation["status"], 0) + 1
     judged = [row["faithfulness"] for row in rows if "claims" in row.get("faithfulness", {})]
     faithfulness = {"judged": len(judged), "judge_errors": sum("error" in row.get("faithfulness", {}) for row in rows),
-                    "answers_fully_supported": sum(not item["unsupported"] for item in judged),
+                    "answers_fully_supported": sum(not item["unsupported"] and not item["quote_not_found"] for item in judged),
                     "claims": sum(item["claims"] for item in judged),
-                    "unsupported_claims": sum(item["unsupported"] for item in judged)} if judged else None
+                    "unsupported_claims": sum(item["unsupported"] for item in judged),
+                    "quotes_not_found": sum(item["quote_not_found"] for item in judged)} if judged else None
     return {**gate.aggregates(rows), "answered": len(answered), "citation_status": statuses, "faithfulness": faithfulness}
 
 

@@ -137,7 +137,9 @@ class GateTests(unittest.TestCase):
             def converse(self, **kwargs):
                 text = kwargs["messages"][0]["content"][0]["text"]
                 if kwargs["modelId"] == "judge":
-                    reply = '{"claims": 2, "unsupported": ["grace is earned"]}'
+                    reply = ('{"claims": [{"claim": "God gives grace", "evidence": "SERMON 1"},'
+                             ' {"claim": "grace is earned", "evidence": null},'
+                             ' {"claim": "made up", "evidence": "없는 문장"}]}')
                 else:
                     reply = '{"candidate_ids":[1]}' if "rerank" in text else '#### [은혜의 복음]\n- 하나님의 은혜'
                 return {"output": {"message": {"content": [{"text": reply}]}}}
@@ -154,7 +156,8 @@ class GateTests(unittest.TestCase):
         self.assertEqual(report["summary"]["passed"], 3)
         self.assertEqual(report["summary"]["answered"], 2)  # the negative abstained, so no answer call
         self.assertEqual(report["summary"]["faithfulness"], {"judged": 2, "judge_errors": 0, "answers_fully_supported": 0,
-                                                             "claims": 4, "unsupported_claims": 2})
+                                                             "claims": 6, "unsupported_claims": 2,
+                                                             "quotes_not_found": 2})
         grace = next(row for row in report["cases"] if row["id"] == "grace-semantic")
         self.assertEqual(grace["citation"]["status"], "pass")
         money = next(row for row in report["cases"] if row["id"] == "money-keyword")

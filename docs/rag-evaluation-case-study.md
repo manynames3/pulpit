@@ -137,23 +137,32 @@ the count still fail. Results on fresh answers:
 topics the archive does not cover. All 8 answers say that no sermon addresses the topic (read by hand, not by a model
 judge); some then mention a related use, such as a sermon that uses chess as an illustration.
 
-**Faithfulness: an LLM judge, checked by hand.** With `--judge-model`, Claude Opus 4.6 lists each answer's claims and
-the ones the excerpts do not support. Every flag from one golden run and one dev run was then checked against the exact
-excerpts the answer model saw (saved, gitignored):
+**Faithfulness: an LLM judge, checked by hand.** `--judge-model` asks Claude Opus 4.6 to list each answer's claims. The
+first judge prompt only named unsupported claims. Every flag it raised on one golden run and one dev run was checked against
+the exact excerpts the answer model saw (saved, gitignored):
 
-| | Golden (2 runs) | Dev |
+| First judge (flags only) | Golden (2 runs) | Dev |
 |---|---|---|
-| Answers judged / fully supported (judge) | 21 / 14, 21 / 14 | 30 / 28 |
-| Claims / flagged unsupported (judge) | 278 / 8, 292 / 13 | 159 / 3 |
-| Flags checked by hand: real / false / unclear | run 2: 3 / 9 / 1 | 1 / 2 / 0 |
+| Answers judged / fully supported | 21 / 14, 21 / 14 | 30 / 28 |
+| Claims / flagged unsupported | 278 / 8, 292 / 13 | 159 / 3 |
+| Flags checked by hand: real / false / unclear | run 2: 2 / 10 / 1 | 1 / 2 / 0 |
 
-The judge is the weak link: about one flag in four was real. It missed claims the excerpts state almost verbatim in Korean
-speech-to-text (Babel's "make a name for ourselves", blame as "the second-oldest sin", Naaman taking soil home and building an altar), so its
-count is an upper bound, not the error rate. Hand-checked, about 4 of 451 claims (under 1%) are unsupported: two
-outside-knowledge additions about the census, one extrapolated parable, and one factual error. In that one the
-transcript garbles "Ahaziah's mother Athaliah" (Ahaziah heard as "Asia"), and the answer turned it into
-Athaliah marrying Ahaziah. A transcription error became a wrong answer, which no retrieval metric would catch. One judge reply
-per run was not parseable (the judge revised its verdict mid-reply) and is counted as an error, not a pass.
+That judge was the weak link: 3 of 16 flags were real. It missed claims the Korean speech-to-text states almost verbatim
+(Babel's "make a name for ourselves", blame as "the second-oldest sin", Naaman taking soil home and building an altar). The
+real ones were an outside-knowledge addition about the census, an extrapolated parable, and one factual error. In that one
+the transcript garbles "Ahaziah's mother Athaliah" (Ahaziah heard as "Asia"), and the answer turned it into Athaliah
+marrying Ahaziah: a transcription error became a wrong answer, which no retrieval metric would catch.
+
+The judge now has to quote, for every claim, the exact excerpt span that supports it, and the script checks that each span is
+really in the excerpts. Claims with no span count as unsupported and spans not found are counted separately. Rejudging the
+same saved answers (so only the judge changed): 500 claims, 9 without a span, 2 spans not found. It cleared all 12 false flags
+and every verdict is now auditable. That audit also caught a hand-label error: the census claim that the Hebrew word means
+"to examine" is in the excerpts, and the first hand check had missed it. But it caught only 1 of the 3 real problems. It
+restated the Athaliah claim more loosely ("married into Judah's royal house", which the excerpts support), and it matched the
+extrapolated parable to a span that only names the parable. Most of its own new flags are claims about the retrieved set
+("the only sermon on this chapter"), not about what a sermon says. Neither prompt replaces reading: the counts bound the
+problem, and the quotes make reading fast. One reply per first-judge golden run could not be parsed (the judge revised its
+verdict mid-reply) and counts as an error, not a pass.
 
 `PULPIT_CITATION_ENFORCE` should stay unset: on these runs every remaining failure would have withheld a correct answer,
 four of them correct refusals.
@@ -194,8 +203,8 @@ four of them correct refusals.
   combined totals and a few case lines were seen before tuning.
 - **The 0.60 escape is barely tested by positives.** Three Round 2 paraphrases were answered and none refused, but n=3.
 - Round 2 labels were not reviewed by the owner (confirmation was delegated); no claim is made about topical relevance beyond them.
-- The end-to-end numbers are single runs on 72 questions with a nondeterministic answer model; the citation rules and the passage-first rule were written after reading these answers and cases. Faithfulness rests on one person's check of 16 judge flags; claims the
-judge passed were not checked, so misses by the judge are not counted.
+- The end-to-end numbers are single runs on 72 questions with a nondeterministic answer model; the citation rules and the passage-first rule were written after reading these answers and cases. Faithfulness rests on one person's check of 16 judge flags, and the
+evidence-quoting prompt was written after that check on the same answers. Claims both judges passed were not checked.
 
 ## Reproduce
 

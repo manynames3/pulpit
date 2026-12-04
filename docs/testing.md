@@ -129,10 +129,11 @@ reranker and answer model with the deployed guardrail and runs the citation
 check on every answer. Calls are paced at one per second. Its report
 (`eval/reports/end-to-end-<time>.json`) holds IDs, ranks and citation counts;
 answer text goes to the `-answers.json` file beside it, also gitignored.
-With `--judge-model us.anthropic.claude-opus-4-6-v1` a second model counts
-answer claims the excerpts do not support; the report holds only the counts,
-and the claims and the excerpts the answer saw go to the answers file so the
-judge can be checked by hand. Judge calls are paced at 12 seconds (5 requests
+With `--judge-model us.anthropic.claude-opus-4-6-v1` a second model quotes
+the excerpt span behind each answer claim and the script checks every quote is
+in the excerpts; claims with no span count as unsupported. The report holds
+only counts; claims, quotes and the excerpts the answer saw go to the answers
+file so the judge can be checked by hand. Judge calls are paced at 12 seconds (5 requests
 per minute quota).
 
 Exit codes:
