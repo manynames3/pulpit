@@ -1,0 +1,379 @@
+[
+ {
+  "id": "ko-pride-recent",
+  "question": "최근에 목사님이 자만에 대한 설교를 했나요",
+  "subqueries": [
+   "recent sermon on pride",
+   "최근에 목사님이 자만에 대한 설교를 했나요"
+  ],
+  "expected_terms": [
+   "자만",
+   "교만",
+   "오만"
+  ],
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "en-cloud-column",
+  "question": "cloud column",
+  "subqueries": [
+   "cloud column sermon",
+   "구름 기둥 설교"
+  ],
+  "expected_terms": [
+   "구름기둥"
+  ],
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "en-money",
+  "question": "money",
+  "subqueries": [
+   "money",
+   "돈"
+  ],
+  "expected_terms": [
+   "돈",
+   "재물",
+   "물질"
+  ],
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "en-fail-word-forms",
+  "question": "failure",
+  "subqueries": [
+   "failure",
+   "실패"
+  ],
+  "expected_terms": [
+   "fail",
+   "failure",
+   "실패"
+  ],
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "ko-archaeology-forms",
+  "question": "고고학",
+  "subqueries": [
+   "archaeology",
+   "고고학"
+  ],
+  "expected_terms": [
+   "고고학",
+   "고고학자",
+   "발굴",
+   "유물",
+   "유적"
+  ],
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "en-death-source-cards",
+  "question": "death",
+  "subqueries": [
+   "death",
+   "죽음"
+  ],
+  "expected_terms": [
+   "death",
+   "죽음",
+   "사망"
+  ],
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "ko-naaman-healing",
+  "question": "나아만 장군이 나병에서 고침받은 이야기를 다룬 설교가 있나요?",
+  "subqueries": [
+   "sermon about Naaman the commander being healed from leprosy",
+   "설교 나아만 장군이 나병에서 고침받은 이야기",
+   "나아만",
+   "2 Kings 5:1-14"
+  ],
+  "expected_sermon_ids": [
+   "y1HdPJy1KQI"
+  ],
+  "expected_terms": [
+   "나아만"
+  ],
+  "note": "Natural-language Korean question about one named Old Testament story.",
+  "label_evidence": "title states the topic; transcript chunks containing 나아만 (export 2026-10-07): y1HdPJy1KQI 10 of 39; next highest sermon 10",
+  "type": "simple",
+  "scripture_refs": [
+   "2 Kings 5:1-14"
+  ],
+  "language": "mixed"
+ },
+ {
+  "id": "en-unanswered-prayer",
+  "question": "What did the pastor teach about prayers that God does not answer?",
+  "subqueries": [
+   "pastor's teaching on prayers God does not answer",
+   "목사님이 하지 않는 기도에 대해 가르쳤다",
+   "prayers God does not answer"
+  ],
+  "expected_sermon_ids": [
+   "P4jKRug9Hf8",
+   "_4wOfbUG7CY",
+   "etzod6SXRto"
+  ],
+  "expected_terms": [
+   "응답받지 못한"
+  ],
+  "note": "Cross-language semantic question; the three-part series must all rank in the top 5.",
+  "label_evidence": "all three titles name the series (parts 1 to 3); part 3 rests on its title, the auto-caption never uses the phrase; transcript chunks containing 응답받지 못한 (export 2026-10-07): P4jKRug9Hf8 2 of 21, _4wOfbUG7CY 4 of 20, etzod6SXRto 0 of 22; next highest sermon 2",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "ko-nazirite",
+  "question": "나실인",
+  "subqueries": [
+   "sermon on nasirim",
+   "나실인에 대한 설교",
+   "나실인"
+  ],
+  "expected_sermon_ids": [
+   "7lZRc7os6f4"
+  ],
+  "expected_terms": [
+   "나실인"
+  ],
+  "note": "Literal Korean keyword with one dedicated sermon.",
+  "label_evidence": "title states the topic; transcript chunks containing 나실인 (export 2026-10-07): 7lZRc7os6f4 14 of 27; next highest sermon 3",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "en-tower-of-babel",
+  "question": "Tower of Babel",
+  "subqueries": [
+   "Tower of Babel",
+   "바벨탑",
+   "창세기 11:1-9"
+  ],
+  "expected_sermon_ids": [
+   "ZHYKb4M8Fa0"
+  ],
+  "expected_terms": [
+   "바벨탑"
+  ],
+  "note": "Literal English keyword that must reach a Korean sermon.",
+  "label_evidence": "title states the topic; transcript chunks containing 바벨탑 (export 2026-10-07): ZHYKb4M8Fa0 22 of 49; next highest sermon 8",
+  "type": "simple",
+  "scripture_refs": [
+   "창세기 11:1-9"
+  ],
+  "language": "mixed"
+ },
+ {
+  "id": "ko-hagar",
+  "question": "하갈에 대해 설교하신 내용을 알려주세요",
+  "subqueries": [
+   "sermon on Haggai",
+   "하갈에 대한 설교",
+   "하갈"
+  ],
+  "expected_sermon_ids": [
+   "hqK8efdjwgw",
+   "t9ZTveDzjR4"
+  ],
+  "expected_terms": [
+   "하갈"
+  ],
+  "note": "Two consecutive Genesis 16 sermons must both be found.",
+  "label_evidence": "titles: one names Hagar (Genesis 16:1-5), the other gives the next passage (Genesis 16:6-16); transcript chunks containing 하갈 (export 2026-10-07): hqK8efdjwgw 15 of 20, t9ZTveDzjR4 18 of 26; next highest sermon 4",
+  "type": "simple",
+  "scripture_refs": [
+   "하갈"
+  ],
+  "language": "mixed"
+ },
+ {
+  "id": "en-fasting",
+  "question": "What did the pastor teach about fasting?",
+  "subqueries": [
+   "pastor's teaching on fasting",
+   "금식에 대한 목사님의 가르침",
+   "fasting"
+  ],
+  "expected_sermon_ids": [
+   "GheMDgVQ29c"
+  ],
+  "expected_terms": [
+   "금식"
+  ],
+  "note": "English natural-language topic; many sermons mention fasting, one is about it.",
+  "label_evidence": "title states the topic; transcript chunks containing 금식 (export 2026-10-07): GheMDgVQ29c 17 of 22; next highest sermon 9",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "en-scripture-1cor-7-5",
+  "question": "Which sermon is based on 1 Corinthians 7:5?",
+  "subqueries": [
+   "sermon on 1 Corinthians 7:5",
+   "1 Corinthians 7:5 설교",
+   "1 Corinthians 7:5"
+  ],
+  "scripture_refs": [
+   "1 Corinthians 7:5"
+  ],
+  "expected_sermon_ids": [
+   "DoR1GbzeBL4"
+  ],
+  "note": "Exact verse reference asked in English.",
+  "label_evidence": "exact scripture_references match (고린도전서 7장 5절); no other sermon's metadata or text contains the reference in the forms searched",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "ko-scripture-gal-6-9",
+  "question": "갈라디아서 6장 9절을 본문으로 한 설교가 있나요?",
+  "subqueries": [
+   "sermon on Galatians 6:9",
+   "설교 갈라디아서 6장 9절",
+   "Galatians 6:9"
+  ],
+  "scripture_refs": [
+   "Galatians 6:9"
+  ],
+  "expected_sermon_ids": [
+   "5XF952Rdr8g"
+  ],
+  "note": "Exact verse reference asked in Korean; the sermon lists it among several passages.",
+  "label_evidence": "exact scripture_references match (갈 6:9 and 갈라디아서 6:9); no other sermon's metadata or text contains the reference in the forms searched",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "en-compare-census",
+  "type": "comparison",
+  "question": "Compare the census in Numbers with the census David ordered",
+  "subqueries": [
+   "census in Numbers",
+   "민수 1장",
+   "census in 2 Samuel",
+   "사무엘하 24장",
+   "Numbers 1:1-4:49",
+   "2 Samuel 24:1-25"
+  ],
+  "expected_sermon_ids": [
+   "0GVYLHnRRxg",
+   "rZHhx9bd1uU"
+  ],
+  "expected_terms": [
+   "인구조사",
+   "인구 조사"
+  ],
+  "note": "Both sides of the comparison must be retrieved.",
+  "label_evidence": "title states the topic; transcript chunks containing 인구조사 / 인구 조사 (export 2026-10-07): 0GVYLHnRRxg 10 of 25, rZHhx9bd1uU 18 of 42; next highest sermon 4",
+  "scripture_refs": [
+   "Numbers 1:1-4:49",
+   "2 Samuel 24:1-25"
+  ],
+  "language": "mixed"
+ },
+ {
+  "id": "ko-compare-ephesus-laodicea",
+  "type": "comparison",
+  "question": "에베소 교회와 라오디게아 교회에 주신 말씀을 비교해 주세요",
+  "subqueries": [
+   "Ephesus church message",
+   "Laodicea church message",
+   "에베소 교회 말씀",
+   "라오디게아 교회 말씀",
+   "에베소 2장",
+   "라오디게아 3장"
+  ],
+  "expected_sermon_ids": [
+   "IgKpVgiPjn8",
+   "Zcv6mI9Dk78"
+  ],
+  "expected_terms": [
+   "에베소",
+   "라오디게아"
+  ],
+  "note": "Two sermons from the same Revelation series, with similar sibling sermons as distractors.",
+  "label_evidence": "each title names its church; the auto-caption garbles 라오디게아, so that label rests on its title; transcript chunks containing 에베소 교회 / 에베소교회 / 라오디게아 (export 2026-10-07): IgKpVgiPjn8 6 of 19, Zcv6mI9Dk78 0 of 20; next highest sermon 2",
+  "scripture_refs": [
+   "에베소 2장",
+   "라오디게아 3장"
+  ],
+  "language": "mixed"
+ },
+ {
+  "id": "neg-en-halloween",
+  "question": "halloween",
+  "subqueries": [
+   "halloween",
+   "할로윈"
+  ],
+  "expect_empty": true,
+  "note": "Literal English keyword absent from the archive.",
+  "label_evidence": "text search of all 383 sermons (titles, metadata, descriptions, transcripts) for halloween / 할로윈 / 핼러윈 / 할로인 / 헬로윈: 0 hits",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "neg-ko-alien",
+  "question": "외계인",
+  "subqueries": [
+   "extraterrestrial beings",
+   "외계인"
+  ],
+  "expect_empty": true,
+  "note": "Literal Korean keyword absent from the archive.",
+  "label_evidence": "text search of all 383 sermons (titles, metadata, descriptions, transcripts) for 외계인 / 외계 / 우주인 / 유에프오 / 에일리언 / ufo / alien / extraterrestrial: 0 hits",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "neg-ko-euthanasia",
+  "question": "목사님이 안락사에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on euthanasia",
+   "설교 안락사",
+   "euthanasia"
+  ],
+  "expect_empty": true,
+  "note": "Natural-language Korean question on a topic absent from the archive; tests semantic abstention.",
+  "label_evidence": "text search of all 383 sermons (titles, metadata, descriptions, transcripts) for 안락사 / 존엄사 / 조력자살 / 조력 자살 / 연명치료 / 연명 치료 / euthanasia / assisted suicide / assisted dying / mercy killing: 0 hits",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "neg-en-climate-change",
+  "question": "What has the pastor said about climate change?",
+  "subqueries": [
+   "pastor's message on climate change",
+   "기후 변화에 대한 목사의 말씀"
+  ],
+  "expect_empty": true,
+  "note": "Natural-language English question on a topic absent from the archive; tests semantic abstention.",
+  "label_evidence": "text search of all 383 sermons (titles, metadata, descriptions, transcripts) for climate change / global warming / 기후변화 / 기후 변화 / 기후위기 / 지구온난화 / 지구 온난화 / 온난화: 0 hits",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ }
+]

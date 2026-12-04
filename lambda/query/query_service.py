@@ -31,6 +31,7 @@ from pathlib import Path
 from botocore.exceptions import ClientError
 from archive_store import ArchiveStore, ArchiveUnavailable, english_token
 from citation_check import check_citations, withheld_answer
+from scripture import match_level, references
 
 s3       = boto3.client("s3")
 bedrock  = boto3.client("bedrock-runtime")
@@ -74,7 +75,11 @@ MIN_RELEVANCE_SCORE = 0.35
 EXPANDED_RELEVANCE_SCORE = 0.30
 MIN_HYBRID_SCORE = 0.28
 MIN_CHUNK_SEMANTIC_SCORE = 0.22
-RETRIEVAL_VERSION = "v18-s3vectors-sharded-lexical"
+# Index: scripture.match_level. Larger than any lexical bonus, so a named passage outranks word overlap.
+SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
+# Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
+MIN_SEMANTIC_ONLY_SCORE = 0.60
+RETRIEVAL_VERSION = "v22-reranker-order"
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -144,9 +149,9 @@ ENGLISH_STOP_TERMS = {
     "be", "by", "can", "christian", "could", "did", "do", "does", "find", "for", "from",
     "had", "has", "have", "he", "her", "him", "his", "i", "in", "is", "it",
     "latest", "me", "most", "my", "of", "on", "or", "pastor", "please",
-    "preach", "preached", "preaching", "question", "recent", "recently",
+    "preach", "preached", "preaching", "question", "recent", "recently", "said", "say",
     "search", "sermon", "sermons", "she", "show", "tell", "that", "the",
-    "there", "this", "to", "teach", "teaching", "taught", "was", "were", "what", "when", "where", "who",
+    "there", "this", "to", "teach", "teaching", "taught", "was", "were", "what", "when", "where", "which", "who",
     "why", "with", "you",
 }
 
@@ -204,6 +209,7 @@ KOREAN_LEXICAL_ALIASES = {
 KOREAN_SINGLE_CHAR_TERMS = {
     "돈", "죄", "시", "창", "출", "민", "신", "왕", "마", "막", "눅", "요", "행", "롬", "계",
 }
+KOREAN_DERIVED_ENDINGS = "적하한할함합했해되된될됨됐"
 KOREAN_TOKEN_SUFFIXES = (
     "으로부터", "들께서는", "들에게", "들에서", "들처럼", "들까지", "들보다",
     "께서는", "에서는", "에게서", "으로써", "로부터", "이라는", "라는",
@@ -467,6 +473,9 @@ def analyze_question(question: str, bedrock_client, retrieval_config=None) -> di
         "- Always generate at least one Korean subquery and one English subquery.\n"
         "- Keep subqueries concise and useful for retrieval from sermon titles, topics, scripture references, descriptions, and transcript chunks.\n"
         "- Use standard Korean Bible/church vocabulary when translating English concepts.\n"
+        "- Order subqueries with the most useful first: only the first two are searched.\n"
+        "- The first two must be one English and one Korean subquery, and each must keep every key noun of the question.\n"
+        "- Translate the meaning faithfully, keeping who does what. Do not add words such as sermon, pastor, or 설교.\n"
         "- Return ONLY the JSON object. No preamble. No markdown fences.\n\n"
         f"Question: {question}"
     )
@@ -577,14 +586,30 @@ def find_relevant_sermons(question, retrieval_config=None, question_analysis=Non
     return find_relevant_sermons_by_sermon_embedding(index, entries_with_embeddings, question, retrieval_config)
 
 
+def scripture_levels(index, question):
+    """Map sermon IDs whose title or scripture metadata names a passage in the question to their match level."""
+    wanted = references(question)
+    if not wanted:
+        return {}
+    levels = {}
+    for entry in index:
+        texts = [entry.get("title", ""), *(entry.get("scripture_references") or [])]
+        level = match_level(wanted, [ref for text in texts for ref in references(text)])
+        if level:
+            levels[entry["sermon_id"]] = level
+    return levels
+
+
 def find_relevant_sermons_from_vectors(index, question, retrieval_config, question_analysis):
     manifest = _archive_manifest
     entries = {entry["sermon_id"]: entry for entry in index}
     candidates = {}
     literal = is_literal_keyword_query(question)
+    searched_korean = False
     for subquery in subqueries_for_retrieval(question, question_analysis)[:3]:
         variants = dedupe_strings([subquery] + static_query_variants(subquery) + sorted(expand_query(subquery)))[:QUERY_BUNDLE_LIMIT]
         terms = collect_search_terms(variants)[:48]
+        searched_korean = searched_korean or any(HANGUL_RE.search(term) for term in terms)
         lexical = archive_store.lexical_candidates(manifest, terms, ENGLISH_LEXICAL_ALIASES, term_count)
         embedding = embed_text(" ".join(variants[:5]))
         semantic = archive_store.semantic_candidates(manifest, embedding) if embedding else []
@@ -600,11 +625,22 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
             hit = candidates.setdefault(cid, {"entry": entries[sid], "sermon_id": sid,
                 "chunk_id": cid, "semantic_score": 0.0, "lexical_score": 0.0})
             hit["semantic_score"] = max(hit["semantic_score"], score)
+    levels = scripture_levels(index, question)
+    for sid in set(levels) - {hit["sermon_id"] for hit in candidates.values()}:
+        # Sermons on the passage can miss both candidate lists; the passage is usually read at the start.
+        chunk = archive_store.hydrate(manifest, [sid])[0]["chunks"][0]
+        cid = chunk["chunk_id"]
+        candidates[cid] = {"entry": entries[sid], "sermon_id": sid, "chunk_id": cid,
+                           "semantic_score": 0.0, "lexical_score": 1.0}
     for hit in candidates.values():
-        hit["score"] = hit["combined_score"] = hit["semantic_score"] + lexical_bonus(hit["lexical_score"])
+        hit["score"] = hit["combined_score"] = (hit["semantic_score"] + lexical_bonus(hit["lexical_score"])
+                                                + SCRIPTURE_BONUS[levels.get(hit["sermon_id"], 0)])
     ranked = sorted(candidates.values(), key=lambda h: h["score"], reverse=True)
     if literal:
         ranked = [h for h in ranked if h["lexical_score"] > 0]
+    elif searched_korean and not any(h["lexical_score"] > 0 for h in ranked):
+        # The transcripts are Korean, so a miss means something only if a Korean term was searched.
+        ranked = [h for h in ranked if h["semantic_score"] >= MIN_SEMANTIC_ONLY_SCORE]
     ranked = diversify_chunk_hits(ranked, top_n=CHUNK_CANDIDATE_LIMIT)
     if not ranked:
         return []
@@ -624,7 +660,12 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
         hits.append(build_chunk_hit(entry, chunk, hit["semantic_score"], hit["lexical_score"], combined, primary))
     print(f"S3 Vectors retrieval: {len(candidates)} candidates, {len(hits)} selected chunks")
     expanded = expand_neighbors(hits, flatten_index_chunks(hydrated), window=1)
-    return collapse_chunk_hits_to_sermons(rerank_evidence_chunks(question, question_analysis or {}, expanded), retrieval_config)
+    # Score order is what the reranker sees and falls back to, so ranking without it is unchanged.
+    expanded.sort(key=lambda hit: hit.get("score", hit["combined_score"]), reverse=True)
+    reranked = rerank_evidence_chunks(question, question_analysis or {}, expanded)
+    # Sermons naming the question's passage stay ahead of the reranker: that match is metadata, not judgement.
+    reranked.sort(key=lambda hit: levels.get(hit["entry"].get("sermon_id"), 0), reverse=True)
+    return collapse_chunk_hits_to_sermons(reranked, retrieval_config, ordered=True)
 
 
 def find_relevant_sermons_by_sermon_embedding(index, entries_with_embeddings, question, retrieval_config=None):
@@ -1132,7 +1173,8 @@ def chunk_identifier(entry, chunk):
     return f"{sermon_id}:{text_hash}"
 
 
-def collapse_chunk_hits_to_sermons(chunk_hits, retrieval_config=None):
+def collapse_chunk_hits_to_sermons(chunk_hits, retrieval_config=None, ordered=False):
+    """Group chunk hits by sermon; ordered=True keeps the hits' order (the reranker's) instead of re-sorting by score."""
     sermons = {}
 
     for hit in chunk_hits:
@@ -1167,6 +1209,10 @@ def collapse_chunk_hits_to_sermons(chunk_hits, retrieval_config=None):
         )[:MATCHED_CHUNKS_PER_SERMON]
         results.append(sermon)
 
+    if ordered:
+        # Sermons keep the order of their first hit; a stable sort lets configured priorities lead.
+        results.sort(key=lambda item: configured_priority(item, retrieval_config), reverse=True)
+        return results[:TOP_K]
     results.sort(
         key=lambda item: (
             configured_priority(item, retrieval_config),
@@ -1305,7 +1351,8 @@ def add_search_term(terms, seen, candidate):
 
 
 def is_korean_stop_term(token):
-    return any(korean_lexical_score(stop_term, token) > 0 for stop_term in KOREAN_STOP_TERMS)
+    # "적이" ("...한 적이 있나요") is compared whole: as a substring it would also drop 목적이 and 유적이.
+    return token == "적이" or any(korean_lexical_score(stop_term, token) > 0 for stop_term in KOREAN_STOP_TERMS)
 
 
 def collect_search_terms(queries):
@@ -1540,7 +1587,10 @@ def korean_lexical_score(query: str, document: str) -> float:
     matched = 0
     for token in q_tokens:
         q_norm = _ko_normalize(token)
-        if any(q_norm in d_norm or d_norm in q_norm for d_norm in d_norm_tokens):
+        # A shorter document word counts only when the rest of the query word is a derivational ending
+        # (고고학적 -> 고고학, 기도하는 -> 기도), never another noun (구름기둥 -> 구름).
+        if any(q_norm in d_norm or (len(d) > 1 and token.startswith(d) and token[len(d)] in KOREAN_DERIVED_ENDINGS)
+               for d, d_norm in zip(d_tokens, d_norm_tokens)):
             matched += 1
 
     return matched / len(q_tokens)

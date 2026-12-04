@@ -242,6 +242,18 @@ Only one case noticed the loss of all semantic candidates, so a partial semantic
 
 **Found, not fixed.** `publish_vector_archive.py` passes the English alias map in the wrong direction, so the live snapshot indexes "failure" as `failure` while queries look for `fail`. The gate reproduces this. `en-fail-word-forms` passes on both the fixture and the full archive.
 
+## Iteration 17: Korean Matching, Abstention and Bible References
+
+Branch `retrieval-improvements`, not deployed. The matcher accepts a shorter document word only before a derivational ending, compounds match as two whole words in a chunk, and retrieval abstains when no searched term occurs and no chunk scores 0.60. Bible references in the question are resolved against sermon metadata. The planner prompt orders one English and one Korean subquery first and keeps key nouns. Method, before/after numbers on golden, dev and test, and limits: [case study](rag-evaluation-case-study.md). The `publish_vector_archive.py` alias direction is fixed on this branch (forms now map to their canonical word, as on the query side); golden numbers on the fixture and the full archive are unchanged by it, and it reaches production at the next publish.
+
+## Iteration 18: End-to-End Measurement and a Reranker That Counts
+
+Branch `retrieval-improvements`, not deployed. Four Round 2 paraphrase cases joined the golden set (24). A local end-to-end
+script calls the deployed reranker and answer model. It found that sermon ranking discarded the reranker's order; sermons now
+follow the reranker, after any sermon whose metadata names the question's passage (golden MRR 0.696 to 0.929, dev unchanged
+at 1.000). The citation check stopped flagging Bible references, quotes and shortened titles; on fresh answers no flagged
+citation named an unretrieved sermon. Details: [case study](rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model).
+
 ## Current Behavior
 
 The current query path is:
@@ -249,9 +261,9 @@ The current query path is:
 1. Read the current S3 index marker.
 2. Check the DynamoDB answer cache against that archive version.
 3. Analyze the question into bilingual subqueries, using cached planner output when available.
-4. Run per-subquery hybrid retrieval with semantic similarity and BM25-style lexical ranking.
+4. Rank sermons first whose title or metadata names a Bible passage in the question, and run per-subquery hybrid retrieval with semantic similarity and BM25-style lexical ranking.
 5. Union chunk candidates.
-6. Prefer literal matches for literal keyword queries.
+6. Prefer literal matches for literal keyword queries; otherwise return nothing when a Korean term was searched, no term occurs, and no chunk scores at least 0.60.
 7. Expand neighboring chunks from the same sermon.
 8. Rerank evidence chunks, using cached reranker output when available.
 9. Collapse chunks back to the top sermons.

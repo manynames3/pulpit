@@ -1,0 +1,1462 @@
+[
+ {
+  "id": "scripture-ko-nehemiah-2",
+  "question": "느헤미야 2장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Nehemiah 2",
+   "설교 느헤미야 2장",
+   "Nehemiah 2",
+   "Nehemiah 2:1-20"
+  ],
+  "scripture_refs": [
+   "Nehemiah 2:1-20"
+  ],
+  "expected_sermon_ids": [
+   "GklgJV0nna8"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-nehemiah-2",
+  "question": "Which sermon is based on Nehemiah 2?",
+  "subqueries": [
+   "Nehemiah 2 sermon",
+   "느헤미야 2장 설교",
+   "Nehemiah 2",
+   "Nehemiah 2:1-18"
+  ],
+  "scripture_refs": [
+   "Nehemiah 2:1-18"
+  ],
+  "expected_sermon_ids": [
+   "GklgJV0nna8"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-nehemiah-6",
+  "question": "느헤미야 6장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Nehemiah 6",
+   "설교 느헤미야 6장",
+   "Nehemiah 6"
+  ],
+  "scripture_refs": [
+   "Nehemiah 6"
+  ],
+  "expected_sermon_ids": [
+   "ukTluF5iHcI"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-nehemiah-6",
+  "question": "Which sermon is based on Nehemiah 6?",
+  "subqueries": [
+   "Nehemiah 6 sermon",
+   "느헤미야 6장 설교",
+   "Nehemiah 6",
+   "Nehemiah 6:1-14"
+  ],
+  "scripture_refs": [
+   "Nehemiah 6:1-14"
+  ],
+  "expected_sermon_ids": [
+   "ukTluF5iHcI"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-nehemiah-8",
+  "question": "느헤미야 8장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Nehemiah 8",
+   "설교 네헤미야 8장",
+   "Nehemiah 8",
+   "Nehemiah 8:0"
+  ],
+  "scripture_refs": [
+   "Nehemiah 8:0"
+  ],
+  "expected_sermon_ids": [
+   "ukTluF5iHcI"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-nehemiah-8",
+  "question": "Which sermon is based on Nehemiah 8?",
+  "subqueries": [
+   "Nehemiah 8 sermon",
+   "느헤미야 8장 설교",
+   "Nehemiah 8",
+   "Nehemiah 8:0"
+  ],
+  "scripture_refs": [
+   "Nehemiah 8:0"
+  ],
+  "expected_sermon_ids": [
+   "ukTluF5iHcI"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-daniel-6",
+  "question": "다니엘 6장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Daniel 6",
+   "설교 다니엘 6장",
+   "Daniel 6"
+  ],
+  "scripture_refs": [
+   "Daniel 6"
+  ],
+  "expected_sermon_ids": [
+   "RnZ76LFN51Y"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-daniel-6",
+  "question": "Which sermon is based on Daniel 6?",
+  "subqueries": [
+   "sermon on Daniel 6",
+   "다니엘 6장에 기반한 설교",
+   "Daniel 6",
+   "Daniel 6:0"
+  ],
+  "scripture_refs": [
+   "Daniel 6:0"
+  ],
+  "expected_sermon_ids": [
+   "RnZ76LFN51Y"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-daniel-9",
+  "question": "다니엘 9장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Daniel 9",
+   "설교 다니엘 9장",
+   "다니엘 9장"
+  ],
+  "scripture_refs": [
+   "다니엘 9장"
+  ],
+  "expected_sermon_ids": [
+   "elX_DRuhRWU"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-daniel-9",
+  "question": "Which sermon is based on Daniel 9?",
+  "subqueries": [
+   "sermon on Daniel 9",
+   "다니엘 9장에 기반한 설교",
+   "Daniel 9",
+   "Daniel 9:0"
+  ],
+  "scripture_refs": [
+   "Daniel 9:0"
+  ],
+  "expected_sermon_ids": [
+   "elX_DRuhRWU"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-2-timothy-1",
+  "question": "디모데후서 1장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on 2 Timothy 1",
+   "설교 디모데후서 1장",
+   "2 Timothy 1",
+   "2 Timothy 1:1"
+  ],
+  "scripture_refs": [
+   "2 Timothy 1:1"
+  ],
+  "expected_sermon_ids": [
+   "GE4IEQgkMdQ"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-2-timothy-1",
+  "question": "Which sermon is based on 2 Timothy 1?",
+  "subqueries": [
+   "sermon on 2 Timothy 1",
+   "2 Timothy 1 설교",
+   "2 Timothy 1",
+   "2 Timothy 1:0"
+  ],
+  "scripture_refs": [
+   "2 Timothy 1:0"
+  ],
+  "expected_sermon_ids": [
+   "GE4IEQgkMdQ"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-numbers-27",
+  "question": "민수기 27장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Deuteronomy 27",
+   "설교 민수기 27장",
+   "Deuteronomy 27",
+   "Deuteronomy 27:0"
+  ],
+  "scripture_refs": [
+   "Deuteronomy 27:0"
+  ],
+  "expected_sermon_ids": [
+   "zMLx9chD9x4"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-numbers-27",
+  "question": "Which sermon is based on Numbers 27?",
+  "subqueries": [
+   "sermon on Numbers 27",
+   "수판 27장에 기반한 설교",
+   "Numbers 27",
+   "Numbers 27:0"
+  ],
+  "scripture_refs": [
+   "Numbers 27:0"
+  ],
+  "expected_sermon_ids": [
+   "zMLx9chD9x4"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-acts-20",
+  "question": "사도행전 20장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "Acts 20 sermon",
+   "사도행전 20장 설교",
+   "Acts 20",
+   "Acts 20:1-38"
+  ],
+  "scripture_refs": [
+   "Acts 20:1-38"
+  ],
+  "expected_sermon_ids": [
+   "mWdvBff269E"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-acts-20",
+  "question": "Which sermon is based on Acts 20?",
+  "subqueries": [
+   "Acts 20 sermon",
+   "사도행전 20장 설교",
+   "Acts 20",
+   "Acts 20:0"
+  ],
+  "scripture_refs": [
+   "Acts 20:0"
+  ],
+  "expected_sermon_ids": [
+   "mWdvBff269E"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-acts-28",
+  "question": "사도행전 28장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Acts 28",
+   "설교 사도행전 28장",
+   "Acts 28",
+   "Acts 28:1-31"
+  ],
+  "scripture_refs": [
+   "Acts 28:1-31"
+  ],
+  "expected_sermon_ids": [
+   "fwFHym-OmWM"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-acts-28",
+  "question": "Which sermon is based on Acts 28?",
+  "subqueries": [
+   "Acts 28 sermon",
+   "행 28 설교",
+   "Acts 28",
+   "Acts 28:1-31"
+  ],
+  "scripture_refs": [
+   "Acts 28:1-31"
+  ],
+  "expected_sermon_ids": [
+   "fwFHym-OmWM"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-psalm-56",
+  "question": "시편 56편 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Psalm 56",
+   "설교 시편 56편",
+   "시편 56"
+  ],
+  "scripture_refs": [
+   "시편 56"
+  ],
+  "expected_sermon_ids": [
+   "FYz_VJZmAN4"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-psalm-56",
+  "question": "Which sermon is based on Psalm 56?",
+  "subqueries": [
+   "sermon on Psalm 56",
+   "시편 56장에 기반한 설교",
+   "Psalm 56",
+   "Psalm 56:1-13"
+  ],
+  "scripture_refs": [
+   "Psalm 56:1-13"
+  ],
+  "expected_sermon_ids": [
+   "FYz_VJZmAN4"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-psalm-67",
+  "question": "시편 67편 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Psalm 67",
+   "설교 시편 67편",
+   "시편 67"
+  ],
+  "scripture_refs": [
+   "시편 67"
+  ],
+  "expected_sermon_ids": [
+   "d65JwDeUv7w"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-psalm-67",
+  "question": "Which sermon is based on Psalm 67?",
+  "subqueries": [
+   "sermon on Psalm 67",
+   "시편 67장 설교",
+   "Psalm 67",
+   "Psalm 67:1-7"
+  ],
+  "scripture_refs": [
+   "Psalm 67:1-7"
+  ],
+  "expected_sermon_ids": [
+   "d65JwDeUv7w"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-psalm-145",
+  "question": "시편 145편 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Psalm 145",
+   "시편 145편 설교",
+   "Psalm 145"
+  ],
+  "scripture_refs": [
+   "Psalm 145"
+  ],
+  "expected_sermon_ids": [
+   "EwBwv7w-y-o"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-psalm-145",
+  "question": "Which sermon is based on Psalm 145?",
+  "subqueries": [
+   "sermon on Psalm 145",
+   "시편 145장에 기반한 설교",
+   "Psalm 145",
+   "Psalm 145:0"
+  ],
+  "scripture_refs": [
+   "Psalm 145:0"
+  ],
+  "expected_sermon_ids": [
+   "EwBwv7w-y-o"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-deuteronomy-3",
+  "question": "신명기 3장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Deuteronomy 3",
+   "설교 신명기 3장 말씀",
+   "Deuteronomy 3",
+   "Deuteronomy 3:0"
+  ],
+  "scripture_refs": [
+   "Deuteronomy 3:0"
+  ],
+  "expected_sermon_ids": [
+   "LjgPFOPDx3g"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-deuteronomy-3",
+  "question": "Which sermon is based on Deuteronomy 3?",
+  "subqueries": [
+   "Deuteronomy 3 sermon",
+   "신명기 3장 설교",
+   "Deuteronomy 3",
+   "Deuteronomy 3:0"
+  ],
+  "scripture_refs": [
+   "Deuteronomy 3:0"
+  ],
+  "expected_sermon_ids": [
+   "LjgPFOPDx3g"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-1-kings-16",
+  "question": "열왕기상 16장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "1 Kings 16 sermon",
+   "열왕기상 16장 설교",
+   "1 Kings 16",
+   "1 Kings 16:1-34"
+  ],
+  "scripture_refs": [
+   "1 Kings 16:1-34"
+  ],
+  "expected_sermon_ids": [
+   "OM-fEGcmkp8"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-1-kings-16",
+  "question": "Which sermon is based on 1 Kings 16?",
+  "subqueries": [
+   "sermon on 1 Kings 16",
+   "1 Kings 16 기반 설교",
+   "1 Kings 16",
+   "1 Kings 16:1-34"
+  ],
+  "scripture_refs": [
+   "1 Kings 16:1-34"
+  ],
+  "expected_sermon_ids": [
+   "OM-fEGcmkp8"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-2-kings-3",
+  "question": "열왕기하 3장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on 2 Kings 3",
+   "설교 열왕기하 3장",
+   "2 Kings 3",
+   "2 Kings 3:1-27"
+  ],
+  "scripture_refs": [
+   "2 Kings 3:1-27"
+  ],
+  "expected_sermon_ids": [
+   "VjMNVKuBheA"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-2-kings-3",
+  "question": "Which sermon is based on 2 Kings 3?",
+  "subqueries": [
+   "sermon on 2 Kings 3",
+   "2 Kings 3에 기반한 설교",
+   "2 Kings 3",
+   "2 Kings 3:1-27"
+  ],
+  "scripture_refs": [
+   "2 Kings 3:1-27"
+  ],
+  "expected_sermon_ids": [
+   "VjMNVKuBheA"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-2-kings-7",
+  "question": "열왕기하 7장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on 2 Kings 7",
+   "설교 열왕기하 7장",
+   "2 Kings 7",
+   "2 Kings 7:1-20"
+  ],
+  "scripture_refs": [
+   "2 Kings 7:1-20"
+  ],
+  "expected_sermon_ids": [
+   "9t2DW1x4JUA"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-2-kings-7",
+  "question": "Which sermon is based on 2 Kings 7?",
+  "subqueries": [
+   "sermon on 2 Kings 7",
+   "2 Kings 7 설교",
+   "2 Kings 7",
+   "2 Kings 7:1-20"
+  ],
+  "scripture_refs": [
+   "2 Kings 7:1-20"
+  ],
+  "expected_sermon_ids": [
+   "9t2DW1x4JUA"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-2-kings-11",
+  "question": "열왕기하 11장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on 2 Kings 11",
+   "설교 열왕기하 11장",
+   "2 Kings 11",
+   "2 Kings 11:1-20"
+  ],
+  "scripture_refs": [
+   "2 Kings 11:1-20"
+  ],
+  "expected_sermon_ids": [
+   "aw2RDDL_BxQ"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-2-kings-11",
+  "question": "Which sermon is based on 2 Kings 11?",
+  "subqueries": [
+   "sermon on 2 Kings 11",
+   "2 Kings 11 설교",
+   "2 Kings 11",
+   "2 Kings 11:1-20"
+  ],
+  "scripture_refs": [
+   "2 Kings 11:1-20"
+  ],
+  "expected_sermon_ids": [
+   "aw2RDDL_BxQ"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-revelation-5",
+  "question": "요한계시록 5장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Revelation 5",
+   "설교 요한계시록 5장",
+   "요한계시록 5장",
+   "Revelation 5:1-14"
+  ],
+  "scripture_refs": [
+   "Revelation 5:1-14"
+  ],
+  "expected_sermon_ids": [
+   "FYz_VJZmAN4"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-revelation-5",
+  "question": "Which sermon is based on Revelation 5?",
+  "subqueries": [
+   "sermon on Revelation 5",
+   "계시록 5장에 기반한 설교",
+   "Revelation 5",
+   "Revelation 5:1-14"
+  ],
+  "scripture_refs": [
+   "Revelation 5:1-14"
+  ],
+  "expected_sermon_ids": [
+   "FYz_VJZmAN4"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-isaiah-52",
+  "question": "이사야 52장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Isaiah 52",
+   "설교 찾기 이사야 52장",
+   "Isaiah 52"
+  ],
+  "scripture_refs": [
+   "Isaiah 52"
+  ],
+  "expected_sermon_ids": [
+   "aOKX-dzUQA8"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-isaiah-52",
+  "question": "Which sermon is based on Isaiah 52?",
+  "subqueries": [
+   "sermon on Isaiah 52",
+   "이사야 52장에 기반한 설교",
+   "Isaiah 52",
+   "Isaiah 52:1-15"
+  ],
+  "scripture_refs": [
+   "Isaiah 52:1-15"
+  ],
+  "expected_sermon_ids": [
+   "aOKX-dzUQA8"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-ecclesiastes-6",
+  "question": "전도서 6장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Ecclesiastes 6",
+   "설교 전도서 6장 말씀",
+   "전도서 6:1-12"
+  ],
+  "scripture_refs": [
+   "전도서 6:1-12"
+  ],
+  "expected_sermon_ids": [
+   "9GEiLBbkm5A"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-ecclesiastes-6",
+  "question": "Which sermon is based on Ecclesiastes 6?",
+  "subqueries": [
+   "sermon on Ecclesiastes 6",
+   "전투서 6장에 기반한 설교",
+   "Ecclesiastes 6",
+   "Ecclesiastes 6:0"
+  ],
+  "scripture_refs": [
+   "Ecclesiastes 6:0"
+  ],
+  "expected_sermon_ids": [
+   "9GEiLBbkm5A"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-genesis-39",
+  "question": "창세기 39장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Genesis 39",
+   "설교 창세기 39장",
+   "Genesis 39",
+   "Genesis 39:1-23"
+  ],
+  "scripture_refs": [
+   "Genesis 39:1-23"
+  ],
+  "expected_sermon_ids": [
+   "hB-OhGsC7_o"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-genesis-39",
+  "question": "Which sermon is based on Genesis 39?",
+  "subqueries": [
+   "Genesis 39 sermon",
+   "창세기 39 설교",
+   "Genesis 39",
+   "Genesis 39:1-20"
+  ],
+  "scripture_refs": [
+   "Genesis 39:1-20"
+  ],
+  "expected_sermon_ids": [
+   "hB-OhGsC7_o"
+  ],
+  "split": "test",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-ko-exodus-35",
+  "question": "출애굽기 35장 말씀으로 하신 설교를 찾아주세요",
+  "subqueries": [
+   "sermon on Exodus 35",
+   "설교 출애굽기 35장",
+   "Exodus 35"
+  ],
+  "scripture_refs": [
+   "Exodus 35"
+  ],
+  "expected_sermon_ids": [
+   "ignpeLgT-Xc"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "scripture-en-exodus-35",
+  "question": "Which sermon is based on Exodus 35?",
+  "subqueries": [
+   "sermon on Exodus 35",
+   "출애굽기 35장에 기반한 설교",
+   "Exodus 35"
+  ],
+  "scripture_refs": [
+   "Exodus 35"
+  ],
+  "expected_sermon_ids": [
+   "ignpeLgT-Xc"
+  ],
+  "split": "dev",
+  "type": "simple",
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-surrogacy",
+  "question": "surrogacy",
+  "subqueries": [
+   "surrogacy",
+   "대리모"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-surrogacy",
+  "question": "대리모",
+  "subqueries": [
+   "surrogacy",
+   "대리모"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-surrogacy",
+  "question": "What has the pastor said about surrogacy?",
+  "subqueries": [
+   "sermon on surrogacy",
+   "대리모에 대한 설교",
+   "surrogacy"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-surrogacy",
+  "question": "목사님이 대리모에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on surrogacy",
+   "설교 대리모",
+   "surrogacy"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-stem-cells",
+  "question": "stem cells",
+  "subqueries": [
+   "stem cells",
+   "줄기 세포"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-stem-cells",
+  "question": "줄기세포",
+  "subqueries": [
+   "stem cell",
+   "줄기세포"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-stem-cells",
+  "question": "What has the pastor said about stem cells?",
+  "subqueries": [
+   "pastor's message on stem cells",
+   "줄기 세포에 대한 목사님의 말씀",
+   "stem cells"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-stem-cells",
+  "question": "목사님이 줄기세포에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on stem cells",
+   "설교 줄기세포"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-scientology",
+  "question": "scientology",
+  "subqueries": [
+   "scientology",
+   "사이언톨로지"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-scientology",
+  "question": "사이언톨로지",
+  "subqueries": [
+   "Scientology",
+   "사이언톨로지"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-scientology",
+  "question": "What has the pastor said about scientology?",
+  "subqueries": [
+   "pastor's view on scientology",
+   "목사의 과학종교에 대한 견해"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-scientology",
+  "question": "목사님이 사이언톨로지에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on Scientology",
+   "설교 사이언톨로지"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-feng-shui",
+  "question": "feng shui",
+  "subqueries": [
+   "feng shui",
+   "풍수"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-feng-shui",
+  "question": "풍수",
+  "subqueries": [
+   "sermon on feng shui",
+   "풍수에 대한 설교",
+   "feng shui"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-feng-shui",
+  "question": "What has the pastor said about feng shui?",
+  "subqueries": [
+   "pastor's view on feng shui",
+   "목사의 풍수에 대한 견해",
+   "feng shui"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-feng-shui",
+  "question": "목사님이 풍수에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on feng shui",
+   "설교 풍수"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-surfing",
+  "question": "surfing",
+  "subqueries": [
+   "surfing sermon",
+   "서핑 설교"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-surfing",
+  "question": "서핑",
+  "subqueries": [
+   "surfing",
+   "서핑"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-surfing",
+  "question": "What has the pastor said about surfing?",
+  "subqueries": [
+   "surfing",
+   "서핑"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-surfing",
+  "question": "목사님이 서핑에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on surfing",
+   "설교 서핑",
+   "surfing"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-origami",
+  "question": "origami",
+  "subqueries": [
+   "origami",
+   "종이접기"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-origami",
+  "question": "종이접기",
+  "subqueries": [
+   "paper folding",
+   "종이접기"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-origami",
+  "question": "What has the pastor said about origami?",
+  "subqueries": [
+   "pastor's message on origami",
+   "오리가미에 대한 목사님의 말씀"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-origami",
+  "question": "목사님이 종이접기에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on origami",
+   "설교 종이접기"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-ivf",
+  "question": "IVF",
+  "subqueries": [
+   "IVF",
+   "체외수정"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-ivf",
+  "question": "시험관 시술",
+  "subqueries": [
+   "test tube procedure",
+   "시험관 시술"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-ivf",
+  "question": "What has the pastor said about IVF?",
+  "subqueries": [
+   "pastor's view on IVF",
+   "목사의 IVF에 대한 견해",
+   "IVF"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-ivf",
+  "question": "목사님이 시험관 시술에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on laboratory procedures",
+   "설교 시험관 시술"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-archery",
+  "question": "archery",
+  "subqueries": [
+   "archery",
+   "활쏘기"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-archery",
+  "question": "양궁",
+  "subqueries": [
+   "archery",
+   "양궁"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-archery",
+  "question": "What has the pastor said about archery?",
+  "subqueries": [
+   "pastor's message on archery",
+   "성도가 활쏘기에 대해 말씀하신 내용"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-archery",
+  "question": "목사님이 양궁에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on archery",
+   "설교 양궁"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-hypnosis",
+  "question": "hypnosis",
+  "subqueries": [
+   "hypnosis",
+   "최면"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-hypnosis",
+  "question": "최면",
+  "subqueries": [
+   "hypnosis",
+   "최면"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-hypnosis",
+  "question": "What has the pastor said about hypnosis?",
+  "subqueries": [
+   "sermon on hypnosis",
+   "최면에 대한 설교"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-hypnosis",
+  "question": "목사님이 최면에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on hypnosis",
+   "설교 최면"
+  ],
+  "expect_empty": true,
+  "split": "test",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-acupuncture",
+  "question": "acupuncture",
+  "subqueries": [
+   "acupuncture",
+   "침술"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-acupuncture",
+  "question": "침술",
+  "subqueries": [
+   "acupuncture",
+   "침술"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-acupuncture",
+  "question": "What has the pastor said about acupuncture?",
+  "subqueries": [
+   "acupuncture",
+   "침술"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-acupuncture",
+  "question": "목사님이 침술에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on acupuncture",
+   "설교 침술"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-werewolves",
+  "question": "werewolves",
+  "subqueries": [
+   "sermon on werewolves",
+   "늑대인간에 대한 설교"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-werewolves",
+  "question": "늑대인간",
+  "subqueries": [
+   "werewolf",
+   "늑대인간"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-werewolves",
+  "question": "What has the pastor said about werewolves?",
+  "subqueries": [
+   "sermon on werewolves",
+   "교회 설교 마귀에 대해",
+   "werewolves"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-werewolves",
+  "question": "목사님이 늑대인간에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on werewolves",
+   "설교 늑대인간",
+   "늑대인간"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-keyword-chess-openings",
+  "question": "chess openings",
+  "subqueries": [
+   "chess openings",
+   "체스 오프닝"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-keyword-chess-openings",
+  "question": "체스 오프닝",
+  "subqueries": [
+   "chess opening",
+   "체스 오프닝"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-question-chess-openings",
+  "question": "What has the pastor said about chess openings?",
+  "subqueries": [
+   "pastor's message on chess openings",
+   "체스 오프닝에 대한 목사님의 말씀",
+   "chess openings"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ },
+ {
+  "id": "negative-ko-question-chess-openings",
+  "question": "목사님이 체스 오프닝에 대해 설교하신 적이 있나요?",
+  "subqueries": [
+   "sermon on chess openings",
+   "목사님 체스 오프닝 설교"
+  ],
+  "expect_empty": true,
+  "split": "dev",
+  "type": "simple",
+  "scripture_refs": [],
+  "language": "mixed"
+ }
+]

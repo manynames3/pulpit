@@ -20,6 +20,8 @@ def publish(bucket, region, index_arn, source=None, manifest_key=MANIFEST_KEY):
         payload = json.loads(s3.get_object(Bucket=bucket, Key="transcripts/index.json")["Body"].read())
     config = Path(__file__).resolve().parents[1] / "lambda/query/retrieval_synonyms.json"
     aliases = json.loads(config.read_text()).get("english_aliases", {})
+    # Config maps canonical -> forms; tokens() needs form -> canonical, as the query side builds it.
+    aliases = {form: canonical for canonical, forms in aliases.items() for form in forms}
     result = publish_snapshot(s3, boto3.client("s3vectors", region_name=region), bucket, payload,
                               index_arn, aliases, manifest_key)
     print(json.dumps({k: result[k] for k in ("snapshot", "chunk_count", "generated_at", "index_arn")}))

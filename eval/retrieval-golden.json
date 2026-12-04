@@ -247,5 +247,37 @@
     "expect_empty": true,
     "note": "Natural-language English question on a topic absent from the archive; tests semantic abstention.",
     "label_evidence": "text search of all 383 sermons (titles, metadata, descriptions, transcripts) for climate change / global warming / 기후변화 / 기후 변화 / 기후위기 / 지구온난화 / 지구 온난화 / 온난화: 0 hits"
+  },
+  {
+    "id": "en-sem-shifting-blame",
+    "question": "Why do we say our own mistakes are someone else's fault?",
+    "subqueries": ["making excuses instead of taking responsibility", "책임을 남에게 떠넘기는 마음"],
+    "expected_sermon_ids": ["36mTf1zJsFE"],
+    "note": "English paraphrase of a sermon whose one-word Korean title never appears in the query. Round 2 label: proposed from title and transcript term counts, never from retriever output; the owner delegated confirmation on 2026-12-03.",
+    "label_evidence": "title states the topic; transcript chunks containing 탓 (export 2026-10-07): 36mTf1zJsFE 17 of 23; next highest sermon 77oETzwZ_78 4 of 24"
+  },
+  {
+    "id": "en-sem-seventh-day",
+    "question": "Why did God stop working on the seventh day and what does it mean for us?",
+    "subqueries": ["taking a break from work", "일곱째 날에 일을 멈추신 하나님"],
+    "expected_sermon_ids": ["4zr8tOP_yMM"],
+    "note": "English paraphrase of rest, avoiding the Korean key term. Round 2 label: proposed from title and transcript term counts, never from retriever output; the owner delegated confirmation on 2026-12-03.",
+    "label_evidence": "title states the topic; transcript chunks containing 안식 (export 2026-10-07): 4zr8tOP_yMM 25 of 28; next highest sermon -Q9ZYDdQnFs 11 of 23"
+  },
+  {
+    "id": "ko-sem-encouraging-words",
+    "question": "다른 사람의 좋은 점을 말로 세워 주라는 설교가 있나요?",
+    "subqueries": ["좋은 말로 격려하기", "speaking well of others"],
+    "expected_sermon_ids": ["tpYCSb9UsPM"],
+    "note": "Korean paraphrase of praise, avoiding the key term. Round 2 label: proposed from title and transcript term counts, never from retriever output; the owner delegated confirmation on 2026-12-03.",
+    "label_evidence": "title states the topic; transcript chunks containing 칭찬 (export 2026-10-07): tpYCSb9UsPM 10 of 15; next highest sermon pN2Z2YQSv_g 7 of 21"
+  },
+  {
+    "id": "ko-sem-husband-wife",
+    "question": "남편과 아내가 한 몸을 이루어 사는 삶에 대해 어떻게 가르치셨나요?",
+    "subqueries": ["부부가 한 몸이 되는 것", "husband and wife becoming one"],
+    "expected_sermon_ids": ["uQXGU1rlrjY"],
+    "note": "Korean paraphrase of marriage, avoiding the key term. Round 2 label: proposed from title and transcript term counts, never from retriever output; the owner delegated confirmation on 2026-12-03.",
+    "label_evidence": "title states the topic; transcript chunks containing 결혼 (export 2026-10-07): uQXGU1rlrjY 27 of 32; next highest sermon q-ae3MMh-u4 9 of 31"
   }
 ]

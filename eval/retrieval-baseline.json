@@ -1,19 +1,18 @@
 {
  "aggregates": {
-  "abstention_rate": 0.25,
-  "cases": 20,
+  "abstention_rate": 1.0,
+  "cases": 24,
   "errored": 0,
-  "mean_recall_at_5": 1.0,
-  "mrr": 0.883333,
-  "passed": 16,
-  "term_hit_rate": 0.928571
+  "mean_recall_at_5": 0.928571,
+  "mrr": 0.845238,
+  "passed": 23,
+  "term_hit_rate": 1.0
  },
  "backend": "s3vectors",
  "cases": {
   "en-cloud-column": {
    "first_rank": null,
-   "reason": "None of the top five sermons contains 구름기둥 in its returned text. korean_lexical_score accepts an indexed token contained in the query term, so plain 구름 or 기둥 counts as a match: 43 chunks match on this fixture and 4 contain the word.",
-   "status": "known_failing"
+   "status": "pass"
   },
   "en-compare-census": {
    "first_rank": 2,
@@ -38,6 +37,15 @@
   "en-scripture-1cor-7-5": {
    "first_rank": 1,
    "status": "pass"
+  },
+  "en-sem-seventh-day": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-sem-shifting-blame": {
+   "first_rank": null,
+   "reason": "expected IDs not all in top 5 (first rank none)",
+   "status": "known_failing"
   },
   "en-tower-of-babel": {
    "first_rank": 1,
@@ -72,13 +80,20 @@
    "status": "pass"
   },
   "ko-scripture-gal-6-9": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-sem-encouraging-words": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-sem-husband-wife": {
    "first_rank": 3,
    "status": "pass"
   },
   "neg-en-climate-change": {
    "first_rank": null,
-   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.41 on this fixture. 기후변화 also matches 122 chunks through the substring rule in korean_lexical_score, although the word never occurs.",
-   "status": "known_failing"
+   "status": "pass"
   },
   "neg-en-halloween": {
    "first_rank": null,
@@ -86,21 +101,19 @@
   },
   "neg-ko-alien": {
    "first_rank": null,
-   "reason": "Returns sermons for an absent word. korean_lexical_score accepts an indexed token that is contained in the query term, so 외계인 matches 계 and 우주인 matches 주인, which defeats the literal-keyword filter.",
-   "status": "known_failing"
+   "status": "pass"
   },
   "neg-ko-euthanasia": {
    "first_rank": null,
-   "reason": "The semantic path has no abstention rule beyond the per-chunk floor of 0.22, and chunks score up to 0.54 on this fixture. The question word 적이 also matches 128 chunks lexically.",
-   "status": "known_failing"
+   "status": "pass"
   }
  },
  "inputs": {
-  "embeddings_sha256": "311423f6750c08827fadd1c34b53b5650902ca6f64c507ad206a68532ec6d20b",
-  "golden_sha256": "293b0e2ae9cbd0bda216d6fc06e36c731d6146282bdcdb61a22128c78e92a51b",
-  "index_sha256": "186666d1c1b15a3b9ef8c7d96f30c5d4a64940d4fc3d0824d0a6f34cfcaced8c"
+  "embeddings_sha256": "967dc1f5194bfdfd46758bde1eca159f300b32862483f1300b7b84160567dade",
+  "golden_sha256": "8f21447ca2ba54cbb0f30f8edff991643b5498ee1eced3708d9fee3e658eaf3e",
+  "index_sha256": "adc28312abb22ea65c0971726a1aa257724c1dce438b920eb0c2a8d98c5a204a"
  },
  "mode": "replay",
- "retrieval_version": "v18-s3vectors-sharded-lexical",
+ "retrieval_version": "v21-planner-key-nouns",
  "synonym_config_version": "v1"
 }

@@ -43,7 +43,7 @@ These tests run without live AWS calls by setting test environment variables and
 
 File: `scripts/test_vector_archive.py`, also run in CI.
 
-Ten offline tests cover snapshot isolation, metadata-only catalog reads,
+Fourteen offline tests cover Bible reference parsing, Korean compound matching, abstention, snapshot isolation, metadata-only catalog reads,
 Korean/English postings, source hydration and neighbors, invalid embeddings,
 failed publication recovery, DynamoDB score serialization, rerank candidate
 validation, cache-only polling, and transient answer-model fallback/expiry.
@@ -64,7 +64,8 @@ Files:
 
 The gate publishes the index payload through `publish_vector_archive.publish`,
 the deployed publisher, into in-memory S3 and vector fakes, so it indexes English
-word forms exactly as the live snapshot does. It sets the backend to `s3vectors`, and enters each golden case
+word forms exactly as the next published snapshot will. The live snapshot predates the
+alias-direction fix, so its ID differs from the gate's until it is republished. It sets the backend to `s3vectors`, and enters each golden case
 through `find_relevant_sermons`, so the hidden-sermon filter, backend dispatch,
 sharded lexical search, and semantic search all run as in production. The fake
 vector store answers with exact cosine distance; S3 Vectors in production is
@@ -122,6 +123,19 @@ python3 scripts/evaluate_retrieval.py --update-baseline
 comparison; its report says `mode: bedrock` and it is not comparable with a
 replayed baseline.
 
+`scripts/evaluate_end_to_end.py` (local only, calls Bedrock) replays the same
+retrieval with recorded embeddings and planner output, then calls the deployed
+reranker and answer model with the deployed guardrail and runs the citation
+check on every answer. Calls are paced at one per second. Its report
+(`eval/reports/end-to-end-<time>.json`) holds IDs, ranks and citation counts;
+answer text goes to the `-answers.json` file beside it, also gitignored.
+With `--judge-model us.anthropic.claude-opus-4-6-v1` a second model quotes
+the excerpt span behind each answer claim and the script checks every quote is
+in the excerpts; claims with no span count as unsupported. The report holds
+only counts; claims, quotes and the excerpts the answer saw go to the answers
+file so the judge can be checked by hand. Judge calls are paced at 12 seconds (5 requests
+per minute quota).
+
 Exit codes:
 
 - `0`: no case that passes in the baseline fails, and mean recall@5 and MRR
@@ -150,7 +164,11 @@ in the answer names a retrieved sermon by title, date, or an ordinal such as
 `[Sermon 2]` / `[설교 2]` within the number of retrieved sermons. An answer over
 retrieved sources with no citation fails. No-results, crisis-redirect, and
 answer-unavailable messages are skipped. The check does not confirm that claims
-are supported by the sermons.
+are supported by the sermons. Bracketed Bible references, short editorial
+insertions such as `[He]`, and quotes found verbatim in a retrieved excerpt are not
+counted as citations, and a shortened title (with at most that sermon's date and
+ordinal)
+resolves to its sermon.
 
 It is report-only: the result is attached as `citation_check`, cached with the
 answer, written to the retrieval eval log, and summarized in one log line. With

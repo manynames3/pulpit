@@ -22,6 +22,7 @@ import math
 import os
 import subprocess
 import sys
+import time
 import traceback
 import uuid
 import zlib
@@ -191,6 +192,10 @@ def prepare_service(payload, mode, embeddings):
                 # Never fall back to lexical-only: a missing key means query expansion changed.
                 raise IncompleteRun(f"missing recorded embedding {key[:12]} for {text!r}; re-record embeddings")
             return embeddings[key]
+        if key in recorded:
+            return recorded[key]["vector"]
+        if mode == "record":
+            time.sleep(1)  # The Titan quota is per account, so recording must leave room for the live app.
         vector = live_embed(text)
         if not valid_vector(vector):
             raise IncompleteRun(f"live embedding failed for {text!r}")

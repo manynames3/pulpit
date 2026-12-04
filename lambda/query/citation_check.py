@@ -8,6 +8,8 @@ Pure functions; no AWS or model calls.
 import re
 import unicodedata
 
+import scripture
+
 # A bracketed span; "[text](url)" is a markdown link, not a citation.
 CITATION_RE = re.compile(r"\[([^\[\]\n]+)\](?!\()")
 # Characters allowed between a title, date and ordinal inside one citation, e.g. "[Title — 2026-01-04]".
@@ -40,11 +42,41 @@ def resolves(citation, sermons):
                             key=len, reverse=True):
             rest = rest.replace(piece, " ")
         # Ordinals name the numbered SERMON blocks in the prompt, so they resolve only within the count.
-        rest = re.sub(rf"(?:sermon|설교)\s*{number}(?!\d)", " ", rest)
+        ordinal = rf"(?:sermon|설교)\s*{number}(?!\d)"
+        rest = re.sub(ordinal, " ", rest)
         # Matched pieces may be combined; anything left beyond separators is an unknown source.
         if rest != citation and not rest.strip(SEPARATORS):
             return True
+        # Models shorten long titles; a piece of this sermon's title, with at most its own date and ordinal, is this sermon.
+        date = normalize(sermon.get("date"))
+        core = loose(re.sub(ordinal, " ", citation.replace(date, " ") if date else citation))
+        if len(core) >= 4 and core in loose(sermon.get("title")):
+            return True
     return False
+
+
+def loose(text):
+    # Dash and bar variants differ between a title and its citation, so separator runs compare as one space.
+    return re.sub(rf"[{re.escape(SEPARATORS)}]+", " ", normalize(text)).strip()
+
+
+def reference_only(span):
+    # A bracketed Bible reference such as [1 Kings 14] points at scripture, not at a source sermon.
+    rest = re.sub(r"[\s\d:;,.\-~–—절장편]", "", scripture.REFERENCE_RE.sub(" ", span))
+    return bool(scripture.references(span)) and not rest
+
+
+def squash(text):
+    return re.sub(r"[\s.,!?·…]", "", normalize(text))
+
+
+def quoted(span, sermons):
+    # Models also bracket quotes and editorial insertions such as [He]; neither names a source.
+    needle = squash(span)
+    if len(needle) <= 3 and not re.search(r"\d", needle):
+        return True
+    return len(needle) >= 4 and any(needle in squash(chunk.get("text"))
+                                    for sermon in sermons for chunk in sermon.get("matched_chunks") or [])
 
 
 def check_citations(answer, sermons):
@@ -56,7 +88,8 @@ def check_citations(answer, sermons):
         return {"status": "skipped", "citations": [], "unresolved": [], "reason": "no retrieved sermons"}
     spans = dict.fromkeys(span.strip() for span in CITATION_RE.findall(answer))
     # The truncation marker belongs to the prompt context; the model sometimes echoes it.
-    citations = [span for span in spans if normalize(span) and not normalize(span).startswith("context truncated")]
+    citations = [span for span in spans if normalize(span) and not normalize(span).startswith("context truncated")
+                 and not reference_only(span) and not quoted(span, sermons)]
     unresolved = [span for span in citations if not resolves(normalize(span), sermons)]
     if unresolved:
         status, reason = "fail", f"{len(unresolved)} citation(s) do not match a retrieved sermon"
