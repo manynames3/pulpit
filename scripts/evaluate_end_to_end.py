@@ -22,6 +22,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import botocore.exceptions
+
 import evaluate_retrieval as gate
 from record_planner_cases import StrictClient
 
@@ -124,7 +126,10 @@ def main(argv=None):
 
     rows, answers = [], {}
     for case in cases:
-        row, answer = run_case(service, case, args.judge_model)
+        try:
+            row, answer = run_case(service, case, args.judge_model)
+        except botocore.exceptions.ClientError:  # StrictClient kept the error, e.g. the judge's daily token quota
+            pass
         if client.error:
             print(f"INCOMPLETE: Bedrock call failed for {gate.case_id(case)}: {client.error}")
             return 2

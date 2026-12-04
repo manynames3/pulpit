@@ -167,6 +167,14 @@ weakness as the Athaliah miss, so a passed claim means its core is in the excerp
 replaces reading: the counts bound the problem, and the quotes make reading fast. One reply per first-judge golden run could not be parsed (the judge revised its
 verdict mid-reply) and counts as an error, not a pass.
 
+**A guard for the speech-to-text error, not yet shown to work.** The answer prompt now says the excerpts are
+speech-to-text and forbids building a fact (who someone is, how people are related, a number or a date) from a word that
+looks misrecognized; `RETRIEVAL_VERSION` moved to `v23-transcript-errors` so cached answers regenerate. The Athaliah
+error appeared in 1 of 4 answers on the old prompt and in none of 3 more old-prompt runs or 3 new-prompt runs, so this
+sample cannot show an effect. Golden with the new prompt: retrieval unchanged (20/24, MRR 0.929), citation check 19/22
+(two of the three failures are correct refusals). A judged dev run stopped at the judge model's daily token quota, and
+the script now exits 2 for that instead of crashing.
+
 `PULPIT_CITATION_ENFORCE` should stay unset: on these runs every remaining failure would have withheld a correct answer,
 four of them correct refusals.
 
