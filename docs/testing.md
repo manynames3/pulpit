@@ -167,8 +167,10 @@ answer-unavailable messages are skipped. The check does not confirm that claims
 are supported by the sermons. Bracketed Bible references, short editorial
 insertions such as `[He]`, and quotes found verbatim in a retrieved excerpt are not
 counted as citations, and a shortened title (with at most that sermon's date and
-ordinal)
-resolves to its sermon.
+ordinal) resolves to its sermon. Before the check, `repair_citations` corrects a
+cited Korean title that differs from a retrieved sermon's title by exactly one
+syllable (the answer model miscopies Hangul, e.g. 저녁 as 저녕); it never rewrites
+toward a sermon that was not retrieved, and the check still judges the result.
 
 It is report-only: the result is attached as `citation_check`, cached with the
 answer, written to the retrieval eval log, and summarized in one log line. With

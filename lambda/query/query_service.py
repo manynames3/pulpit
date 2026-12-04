@@ -30,7 +30,7 @@ from pathlib import Path
 
 from botocore.exceptions import ClientError
 from archive_store import ArchiveStore, ArchiveUnavailable, english_token
-from citation_check import check_citations, withheld_answer
+from citation_check import check_citations, repair_citations, withheld_answer
 from scripture import match_level, references
 
 s3       = boto3.client("s3")
@@ -79,7 +79,7 @@ MIN_CHUNK_SEMANTIC_SCORE = 0.22
 SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
 # Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
 MIN_SEMANTIC_ONLY_SCORE = 0.60
-RETRIEVAL_VERSION = "v22-reranker-order"
+RETRIEVAL_VERSION = "v23-citation-repair"
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -411,6 +411,7 @@ def answer_question(question, user_id="anonymous", user_groups="member", cache_o
             "Relevant sermons were found, but answer generation is temporarily unavailable. Review the sermons and excerpts below, or try again shortly."
         )
     print(f"Answer duration_ms={int((time.perf_counter() - stage_start) * 1000)}")
+    answer = repair_citations(answer, sermons)
     citation_check = check_citations(answer, sermons)
     print(f"Citation check: status={citation_check['status']} citations={len(citation_check['citations'])} "
           f"unresolved={len(citation_check['unresolved'])}")

@@ -14,6 +14,7 @@ import scripture
 CITATION_RE = re.compile(r"\[([^\[\]\n]+)\](?!\()")
 # Characters allowed between a title, date and ordinal inside one citation, e.g. "[Title — 2026-01-04]".
 SEPARATORS = " \t—–-,;:|·/()"
+QUOTES = "\"'“”‘’「」『』"
 # Opening sentences of the answers that are not generated from sources (query_service no-results,
 # crisis-redirect and answer-unavailable messages); test_citation_check.py keeps them in step.
 SKIPPED_PREFIXES = (
@@ -77,6 +78,34 @@ def quoted(span, sermons):
         return True
     return len(needle) >= 4 and any(needle in squash(chunk.get("text"))
                                     for sermon in sermons for chunk in sermon.get("matched_chunks") or [])
+
+
+def hangul(char):
+    return "가" <= char <= "힣"
+
+
+def repair_citations(answer, sermons):
+    """Fix a one-syllable slip in a copied Korean title (e.g. 저녁 -> 저녕), only toward a retrieved sermon's title.
+
+    The check stays the authority: a repaired span that still names an unretrieved sermon or date fails it.
+    """
+    def fix(match):
+        span = match.group(1)
+        if resolves(normalize(span), sermons):
+            return match.group(0)
+        for sermon in sermons:
+            title, date = str(sermon.get("title") or ""), str(sermon.get("date") or "")
+            core = (span.replace(date, " ") if date else span).strip(SEPARATORS)
+            if len(core) < 6 or core not in span:
+                continue
+            for start in range(len(title) - len(core) + 1):
+                window = title[start:start + len(core)]
+                # Quote marks differ freely between title and citation; exactly one Hangul syllable may differ.
+                diffs = [(a, b) for a, b in zip(core, window) if a != b and not (a in QUOTES and b in QUOTES)]
+                if len(diffs) == 1 and hangul(diffs[0][0]) and hangul(diffs[0][1]):
+                    return match.group(0).replace(core, window)
+        return match.group(0)
+    return CITATION_RE.sub(fix, str(answer or ""))
 
 
 def check_citations(answer, sermons):
