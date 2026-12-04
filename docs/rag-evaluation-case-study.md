@@ -160,8 +160,11 @@ and every verdict is now auditable. That audit also caught a hand-label error: t
 "to examine" is in the excerpts, and the first hand check had missed it. But it caught only 1 of the 3 real problems. It
 restated the Athaliah claim more loosely ("married into Judah's royal house", which the excerpts support), and it matched the
 extrapolated parable to a span that only names the parable. Most of its own new flags are claims about the retrieved set
-("the only sermon on this chapter"), not about what a sermon says. Neither prompt replaces reading: the counts bound the
-problem, and the quotes make reading fast. One reply per first-judge golden run could not be parsed (the judge revised its
+("the only sermon on this chapter"), not about what a sermon says. To check the other side, 40 of the 489 claims it passed were drawn at random (fixed
+seed) and read against their quotes: 35 quotes support the whole claim, 5 support only part of a compound claim (an added
+detail rides along, as in "all three sermons warn..." backed by one sermon), and none is unrelated. That is the same
+weakness as the Athaliah miss, so a passed claim means its core is in the excerpts, not every detail. Neither prompt
+replaces reading: the counts bound the problem, and the quotes make reading fast. One reply per first-judge golden run could not be parsed (the judge revised its
 verdict mid-reply) and counts as an error, not a pass.
 
 `PULPIT_CITATION_ENFORCE` should stay unset: on these runs every remaining failure would have withheld a correct answer,
@@ -204,7 +207,7 @@ four of them correct refusals.
 - **The 0.60 escape is barely tested by positives.** Three Round 2 paraphrases were answered and none refused, but n=3.
 - Round 2 labels were not reviewed by the owner (confirmation was delegated); no claim is made about topical relevance beyond them.
 - The end-to-end numbers are single runs on 72 questions with a nondeterministic answer model; the citation rules and the passage-first rule were written after reading these answers and cases. Faithfulness rests on one person's check of 16 judge flags, and the
-evidence-quoting prompt was written after that check on the same answers. Claims both judges passed were not checked.
+evidence-quoting prompt was written after that check on the same answers. Claims the judges passed were checked only by a sample of 40.
 
 ## Reproduce
 

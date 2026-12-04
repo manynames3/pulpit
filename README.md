@@ -212,7 +212,7 @@ python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 - Labels are metadata-derived and owner-reviewed, not independently annotated.
 - The reranker and planner are not exercised by the gate; `scripts/evaluate_end_to_end.py` measures the live reranker, answer model and citation check locally ([case study](docs/rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model)).
 - The citation check confirms cited sermons were retrieved; it does not confirm the claims are supported, and it is report-only.
-- Claim support is measured offline by an LLM judge (Opus 4.6) that must quote the excerpt span behind each claim, checked in code; hand checks found about 3 unsupported claims in 451, one a speech-to-text error turned into a wrong fact ([case study](docs/rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model)). It is not run in CI.
+- Claim support is measured offline by an LLM judge (Opus 4.6) that must quote the excerpt span behind each claim, checked in code (a random 40 of the claims it passed: 35 fully supported, 5 partly, none unrelated); hand checks found about 3 unsupported claims in 451, one a speech-to-text error turned into a wrong fact ([case study](docs/rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model)). It is not run in CI.
 - This is an independent portfolio project on one church's archive.
 
 Results, known failures and break-it runs: [Iteration 16](docs/retrieval-quality-iterations.md#iteration-16-retrieval-quality-gate).
