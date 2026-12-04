@@ -56,7 +56,7 @@ jobs:
       - name: Retrieval Gate and Citation Check Tests
         run: |
           python scripts/test_retrieval_gate.py
-          python scripts/test_citation_check.py scripts/check_claim_support.py
+          python scripts/test_citation_check.py
 
       - name: Retrieval Quality Gate
         if: hashFiles('eval/fixture/archive.json.gz') != ''
