@@ -42,6 +42,10 @@ def test_korean_lexical_score():
     assert query_service.korean_lexical_score("과학", "과학자가 설명하기를") > 0
     assert query_service.korean_lexical_score("성도", "성도들이 모여서") > 0
 
+    # A document word inside the query word is not a match unless the query word starts with it.
+    assert query_service.korean_lexical_score("외계인", "계 5:8절") == 0.0
+    assert query_service.korean_lexical_score("구름기둥", "기둥을 세우라") == 0.0
+
     assert query_service.korean_lexical_score("의", "은혜의 하나님") == 0.0
     assert query_service.korean_lexical_score("가", "믿음으로 가는 길") == 0.0
 

@@ -75,6 +75,7 @@ Detailed architecture and operating notes:
 - [Teardown](docs/teardown.md)
 - [Tradeoffs](docs/tradeoffs.md)
 - [Architecture decision records](docs/adrs/README.md)
+- [Case study: measuring and fixing retrieval](docs/rag-evaluation-case-study.md)
 - [Retrieval quality iterations](docs/retrieval-quality-iterations.md)
 
 ## Evidence Matrix
@@ -88,7 +89,7 @@ Detailed architecture and operating notes:
 | Observability | CloudWatch Lambda/API logs by default, DynamoDB query audit log, retrieval eval table, CloudTrail log bucket, documented gaps for alarms/dashboards |
 | Cost | Static frontend, pay-per-use S3 Vectors without provisioned search compute, bounded candidate loading, answer/planner/reranker caches, local batched ingestion |
 | Operations | Runbook, deployment guide, teardown guide, troubleshooting notes, validation commands |
-| Testing | Korean/English retrieval regressions, snapshot/publication/cache tests, frontend error/polling tests, Terraform validation, optional golden-set eval; see [coverage and gaps](docs/testing.md) |
+| Testing | Korean/English retrieval regressions, snapshot/publication/cache tests, frontend error/polling tests, Terraform validation, and a local retrieval quality gate: 20 owner-reviewed cases on the production `s3vectors` path, 20 of 20 passing on a private 60-sermon fixture and 19 of 20 on the full archive, or 17 of 20 there with recorded live planner output (2026-12-03, undeployed branch). It is not a CI gate. See [limits](#retrieval-gate-limits) and [coverage and gaps](docs/testing.md) |
 | Documentation | Architecture doc, reviewer guide, ADRs, security/observability/cost/testing/deployment/teardown/tradeoff docs |
 
 ## Screenshots
@@ -119,7 +120,9 @@ Validate the repo without AWS credentials:
 python3 -m pip install -r lambda/query/requirements.txt
 python3 scripts/test_korean_search.py
 python3 scripts/test_vector_archive.py
-python3 -m py_compile lambda/query/query_service.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/test_korean_search.py
+python3 scripts/test_retrieval_gate.py
+python3 scripts/test_citation_check.py
+python3 -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py
 node scripts/test_frontend.js
 terraform init -backend=false
 terraform fmt -check -recursive
@@ -181,7 +184,9 @@ Common local checks:
 ```bash
 python3 scripts/test_korean_search.py
 python3 scripts/test_vector_archive.py
-python3 -m py_compile lambda/query/query_service.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/test_korean_search.py
+python3 scripts/test_retrieval_gate.py
+python3 scripts/test_citation_check.py
+python3 -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py
 node scripts/test_frontend.js
 terraform fmt -check -recursive
 terraform init -backend=false
@@ -190,11 +195,27 @@ terraform validate
 git diff --check
 ```
 
-Optional retrieval evaluation against an exported index:
+Retrieval quality gate (offline, production `s3vectors` path). It is a local command: the
+fixture holds transcript text and is not committed, so a fresh clone exits 2 until one is built.
+See [docs/testing.md](docs/testing.md#retrieval-quality-gate):
 
 ```bash
+python3 scripts/evaluate_retrieval.py
 python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 ```
+
+### Retrieval Gate Limits
+
+- 24 cases is a regression set, not a relevance benchmark.
+- The fixture is a subset of the archive, so recall on it is easier than in production. One case fails on the full archive and passes on the fixture.
+- The offline vector search is exact; S3 Vectors in production is approximate (on 167 recorded queries it returned every exact top-5 chunk and 97.9% of the exact top 100).
+- Labels are metadata-derived and owner-reviewed, not independently annotated.
+- The reranker and planner are not exercised by the gate; `scripts/evaluate_end_to_end.py` measures the live reranker, answer model and citation check locally ([case study](docs/rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model)).
+- The citation check confirms cited sermons were retrieved; it does not confirm the claims are supported, and it is report-only.
+- Claim support is measured offline by an LLM judge (Opus 4.6) that must quote the excerpt span behind each claim, checked in code (a random 40 of the claims it passed: 35 fully supported, 5 partly, none unrelated); hand checks found about 3 unsupported claims in 451, one a speech-to-text error turned into a wrong fact ([case study](docs/rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model)). It is not run in CI.
+- This is an independent portfolio project on one church's archive.
+
+Results, known failures and break-it runs: [Iteration 16](docs/retrieval-quality-iterations.md#iteration-16-retrieval-quality-gate).
 
 ## Deployment Overview
 
@@ -287,6 +308,9 @@ pulpit/
 │   ├── test_vector_archive.py
 │   ├── test_frontend.js
 │   ├── evaluate_retrieval.py
+│   ├── build_eval_fixture.py
+│   ├── test_retrieval_gate.py
+│   ├── test_citation_check.py
 │   ├── run-ingest-batch.sh
 │   ├── install_ingest_cron.sh
 │   └── build-lambda.sh

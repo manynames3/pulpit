@@ -66,5 +66,13 @@ function context(replies) {
   const partial = context([{status: 200, data: {answer: 'Answer service unavailable', sources: [], answer_generation_unavailable: true}}]);
   await partial.doQuery();
   assert.equal(partial.$('answer-state').textContent, 'Sources Available');
-  console.log('Frontend syntax, API errors, and cache-only timeout recovery passed');
+  const withheld = context([{status: 200, data: {answer: 'The answer was withheld', sources: [{title: 'Noah'}],
+    answer_generation_unavailable: true, answer_withheld_reason: 'answer cites no retrieved sermon'}}]);
+  await withheld.doQuery();
+  assert.equal(withheld.answer, 'The answer was withheld');
+  assert.equal(withheld.answerError, undefined);
+  assert.equal(withheld.$('answer-state').textContent, 'Sources Available');
+  assert.equal(withheld.currentAnswerSources.length, 1);
+  assert.equal(withheld.status, 'archiveReady');
+  console.log('Frontend syntax, API errors, cache-only timeout recovery, and withheld answers passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

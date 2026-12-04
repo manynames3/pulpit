@@ -174,6 +174,8 @@ The harness can run in lexical-only mode against an exported `transcripts/index.
 
 Result: retrieval changes can be compared against repeatable queries instead of judged only by ad hoc manual searches.
 
+Replaced by [Iteration 16](#iteration-16-retrieval-quality-gate): this eval scored the legacy full-index path, which production no longer runs.
+
 ## Iteration 12: BM25-Style Lexical Ranking
 
 Chunk lexical scoring now uses BM25-style scoring with boosted fields for titles, topics, key themes, scripture references, descriptions, chunk metadata, and transcript text.
@@ -200,6 +202,58 @@ Answer-cache keys also include a cheap S3 marker for `transcripts/index.json` ba
 
 Result: users get better source verification, and repeated planning/reranking work costs less without adding new AWS resources.
 
+## Iteration 16: Retrieval Quality Gate
+
+Built 2026-12-02 against the export generated 2026-10-07T20:49:57Z (383 sermons, 8,751 chunks).
+
+**What it measures.** `scripts/evaluate_retrieval.py` publishes an index payload through the deployed publisher into in-memory fakes and runs 20 golden cases through `find_relevant_sermons` on the `s3vectors` backend. Query embeddings are 56 recorded Titan vectors. On the full export, the snapshot ID the gate builds equals the live one (`206130b90bef7f978a28652b`). The reranker is identity and subqueries come from the golden case, so neither the reranker nor the planner is measured.
+
+**It is a local command, not a CI gate.** The fixture holds transcript text and is not committed. CI runs the gate's own tests on synthetic sermons and skips the gate step.
+
+**Golden set.** Six original cases plus 14 new ones: 6 topical, 2 scripture, 2 comparison, 4 negative. Labels come from titles, metadata and text search, were confirmed by the owner, and were chosen without running the retriever.
+
+| Run (2026-12-02) | Passed | Mean recall@5 | MRR | Term-hit rate | Abstention |
+|---|---|---|---|---|---|
+| Fixture: 60 sermons, 1,875 chunks (gate baseline) | 16 of 20 | 1.00 | 0.88 | 0.93 | 0.25 |
+| Full archive: 383 sermons, 8,751 chunks | 15 of 20 | 0.90 | 0.75 | 0.93 | 0.25 |
+
+Recall and MRR are over the 10 cases with expected sermon IDs. Three fixture runs under three Python hash seeds matched, and so did two full-archive runs.
+
+**The fixture is easier than the archive.** It holds 15 expected sermons and 45 distractors (5.8 MB); the 60-sermon cap dropped 85 lower-ranked distractors. The size cap was raised from 3 MB to 10 MB because the first fixture fitted only 29 sermons and hid the `en-cloud-column` failure. One case still fails on the full archive and passes on the fixture:
+
+- `ko-scripture-gal-6-9`: rank 3 on the fixture, not in the top five on the full archive. 6장, 9절 and 본문 each match about 800 to 1,000 chunks there, which is a likely cause but was not isolated.
+
+**Known failing** (all four also fail on the full archive):
+
+- `en-cloud-column`: none of the top five sermons contains 구름기둥 in its returned text. `korean_lexical_score` accepts an indexed token contained in the query term, so plain 구름 or 기둥 counts as a match.
+- `neg-ko-alien`: the same rule lets 외계인 match 계 and 우주인 match 주인.
+- `neg-ko-euthanasia` and `neg-en-climate-change`: there is no abstention rule beyond the 0.22 per-chunk semantic floor. On the fixture, chunks for these absent topics score up to 0.54 and 0.41.
+
+Only one negative passes, `neg-en-halloween`.
+
+**Break-it runs.** Each edit to `find_relevant_sermons_from_vectors` was run once on the fixture and then restored.
+
+| Break | Exit | Cases that regressed | Mean recall@5 | MRR |
+|---|---|---|---|---|
+| Discard semantic candidates | 1 | `en-unanswered-prayer` (rank 1 to none) | 0.900 | 0.667 |
+| Discard lexical candidates | 1 | `en-money`, `en-fail-word-forms`, `ko-archaeology-forms`, `en-death-source-cards`, `ko-nazirite`, `en-tower-of-babel`, `en-scripture-1cor-7-5`, `ko-scripture-gal-6-9` | 0.600 | 0.467 |
+
+Only one case noticed the loss of all semantic candidates, so a partial semantic regression could still pass.
+
+**Found, not fixed.** `publish_vector_archive.py` passes the English alias map in the wrong direction, so the live snapshot indexes "failure" as `failure` while queries look for `fail`. The gate reproduces this. `en-fail-word-forms` passes on both the fixture and the full archive.
+
+## Iteration 17: Korean Matching, Abstention and Bible References
+
+Branch `retrieval-improvements`, not deployed. The matcher accepts a shorter document word only before a derivational ending, compounds match as two whole words in a chunk, and retrieval abstains when no searched term occurs and no chunk scores 0.60. Bible references in the question are resolved against sermon metadata. The planner prompt orders one English and one Korean subquery first and keeps key nouns. Method, before/after numbers on golden, dev and test, and limits: [case study](rag-evaluation-case-study.md). The `publish_vector_archive.py` alias direction is fixed on this branch (forms now map to their canonical word, as on the query side); golden numbers on the fixture and the full archive are unchanged by it, and it reaches production at the next publish.
+
+## Iteration 18: End-to-End Measurement and a Reranker That Counts
+
+Branch `retrieval-improvements`, not deployed. Four Round 2 paraphrase cases joined the golden set (24). A local end-to-end
+script calls the deployed reranker and answer model. It found that sermon ranking discarded the reranker's order; sermons now
+follow the reranker, after any sermon whose metadata names the question's passage (golden MRR 0.696 to 0.929, dev unchanged
+at 1.000). The citation check stopped flagging Bible references, quotes and shortened titles; on fresh answers no flagged
+citation named an unretrieved sermon. Details: [case study](rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model).
+
 ## Current Behavior
 
 The current query path is:
@@ -207,9 +261,9 @@ The current query path is:
 1. Read the current S3 index marker.
 2. Check the DynamoDB answer cache against that archive version.
 3. Analyze the question into bilingual subqueries, using cached planner output when available.
-4. Run per-subquery hybrid retrieval with semantic similarity and BM25-style lexical ranking.
+4. Rank sermons first whose title or metadata names a Bible passage in the question, and run per-subquery hybrid retrieval with semantic similarity and BM25-style lexical ranking.
 5. Union chunk candidates.
-6. Prefer literal matches for literal keyword queries.
+6. Prefer literal matches for literal keyword queries; otherwise return nothing when a Korean term was searched, no term occurs, and no chunk scores at least 0.60.
 7. Expand neighboring chunks from the same sermon.
 8. Rerank evidence chunks, using cached reranker output when available.
 9. Collapse chunks back to the top sermons.
@@ -230,7 +284,7 @@ The current query path is:
 
 The smallest high-impact next steps are:
 
-- Fill in `expected_sermon_ids` in `eval/retrieval-golden.json` as staff validates useful results.
+- Add golden cases that exercise the semantic path.
 - Keep extending `lambda/query/retrieval_synonyms.json` with church-specific bilingual terms.
 - Store user feedback on which returned sermon was actually useful.
 - Add admin tools for preferred sermons, hidden sermons, and curated topic mappings.

@@ -1,0 +1,119 @@
+{
+ "aggregates": {
+  "abstention_rate": 1.0,
+  "cases": 24,
+  "errored": 0,
+  "mean_recall_at_5": 0.928571,
+  "mrr": 0.845238,
+  "passed": 23,
+  "term_hit_rate": 1.0
+ },
+ "backend": "s3vectors",
+ "cases": {
+  "en-cloud-column": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-compare-census": {
+   "first_rank": 2,
+   "status": "pass"
+  },
+  "en-death-source-cards": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-fail-word-forms": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-fasting": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-money": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "en-scripture-1cor-7-5": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-sem-seventh-day": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-sem-shifting-blame": {
+   "first_rank": null,
+   "reason": "expected IDs not all in top 5 (first rank none)",
+   "status": "known_failing"
+  },
+  "en-tower-of-babel": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "en-unanswered-prayer": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-archaeology-forms": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "ko-compare-ephesus-laodicea": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-hagar": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-naaman-healing": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-nazirite": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-pride-recent": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "ko-scripture-gal-6-9": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-sem-encouraging-words": {
+   "first_rank": 1,
+   "status": "pass"
+  },
+  "ko-sem-husband-wife": {
+   "first_rank": 3,
+   "status": "pass"
+  },
+  "neg-en-climate-change": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "neg-en-halloween": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "neg-ko-alien": {
+   "first_rank": null,
+   "status": "pass"
+  },
+  "neg-ko-euthanasia": {
+   "first_rank": null,
+   "status": "pass"
+  }
+ },
+ "inputs": {
+  "embeddings_sha256": "967dc1f5194bfdfd46758bde1eca159f300b32862483f1300b7b84160567dade",
+  "golden_sha256": "8f21447ca2ba54cbb0f30f8edff991643b5498ee1eced3708d9fee3e658eaf3e",
+  "index_sha256": "adc28312abb22ea65c0971726a1aa257724c1dce438b920eb0c2a8d98c5a204a"
+ },
+ "mode": "replay",
+ "retrieval_version": "v21-planner-key-nouns",
+ "synonym_config_version": "v1"
+}

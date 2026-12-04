@@ -12,6 +12,7 @@ from botocore.exceptions import ClientError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lambda/query"))
 from archive_store import ArchiveStore, ArchiveUnavailable, MANIFEST_KEY, publish_snapshot
+import scripture
 import test_korean_search as legacy_tests
 service = legacy_tests.query_service
 
@@ -108,6 +109,65 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual([s["sermon_id"] for s in result], ["ark"])
         self.assertTrue(any(c["neighbor"] for c in result[0]["matched_chunks"]))
         self.assertTrue(all("transcripts/index.json" != k for k in self.s3.reads))
+
+    def test_korean_compound_matches_spaced_halves_but_not_one_half(self):
+        def found(text):
+            payload = fixture()
+            payload["sermons"][0]["chunks"][0]["text"] = text
+            manifest = publish_snapshot(self.s3, self.vectors, "bucket", payload, "index", self.aliases)
+            hits = self.store.lexical_candidates(manifest, ["인구조사"], self.aliases, service.term_count)
+            return [cid for cid, _, _ in hits]
+        self.assertEqual(found("다윗이 인구조사를 명했다"), ["ark:0"])
+        self.assertEqual(found("다윗이 인구 조사를 명했다"), ["ark:0"])
+        self.assertEqual(found("인구가 많았다"), [])
+
+    def test_abstains_only_when_a_korean_term_was_searched_and_nothing_is_close(self):
+        def retrieve(question, similarity):
+            with patch.multiple(service, archive_store=self.store, _archive_manifest=self.manifest,
+                                embed_text=Mock(return_value=[0.1] * 256),
+                                rerank_evidence_chunks=lambda q, a, hits: hits), \
+                 patch.object(self.store, "semantic_candidates", return_value=[("ark:1", "ark", similarity)]):
+                return service.find_relevant_sermons_from_vectors(self.manifest["sermons"], question, {}, {})
+        self.assertEqual(retrieve("목사님이 안락사에 대해 설교하신 적이 있나요?", 0.56), [])
+        self.assertTrue(retrieve("목사님이 안락사에 대해 설교하신 적이 있나요?", 0.65))
+        self.assertTrue(retrieve("What has the pastor said about euthanasia?", 0.56))
+
+    def test_references_parse_korean_english_ranges_and_ordinary_words(self):
+        def parsed(text):
+            return [(scripture.BOOKS[b][2], c, v, w) for b, c, v, w in scripture.references(text)]
+        self.assertEqual(parsed("갈 6:9"), [("Galatians", 6, 9, 9)])
+        self.assertEqual(parsed("갈라디아서 6장 9절을 본문으로"), [("Galatians", 6, 9, 9)])
+        self.assertEqual(parsed("Which sermon is based on 1 Corinthians 7:5?"), [("1_Corinthians", 7, 5, 5)])
+        self.assertEqual(parsed("Psalm 67"), [("Psalm|Psalms", 67, None, None)])
+        self.assertEqual(parsed("신 3:23-28/눅 22:39-44"), [("Deuteronomy", 3, 23, 28), ("Luke", 22, 39, 44)])
+        self.assertEqual([c for _, c, _, _ in parsed("열왕기하 6장 24절 - 8장 6절")], [6, 7, 8])
+        self.assertEqual(parsed("오전 10시 30분, 전 3번, 시 5개"), [])
+        self.assertEqual([scripture.match_level(scripture.references("갈 6:9"), scripture.references(t))
+                          for t in ("갈 6:7-10", "갈 6:1-5", "갈 5:9")], [2, 1, 0])
+
+    def test_named_passage_is_found_through_abbreviated_metadata(self):
+        payload = fixture()
+        payload["sermons"][1]["scripture_references"] = ["갈 6:9"]
+        manifest = publish_snapshot(self.s3, self.vectors, "bucket", payload, "index", self.aliases)
+        with patch.multiple(service, archive_store=self.store, _archive_manifest=manifest, embed_text=Mock(return_value=None),
+                            rerank_evidence_chunks=lambda q, a, hits: hits):
+            result = service.find_relevant_sermons_from_vectors(
+                manifest["sermons"], "갈라디아서 6장 9절을 본문으로 한 설교가 있나요?", {}, {})
+        self.assertEqual(result[0]["sermon_id"], "money")
+
+    def test_reranker_order_ranks_sermons_but_a_named_passage_stays_first(self):
+        def top(question, rerank, ark_refs=()):
+            payload = fixture()
+            payload["sermons"][0]["scripture_references"] = list(ark_refs)
+            manifest = publish_snapshot(self.s3, self.vectors, "bucket", payload, "index", self.aliases)
+            with patch.multiple(service, archive_store=self.store, _archive_manifest=manifest,
+                                embed_text=Mock(return_value=[0.1] * 256), rerank_evidence_chunks=rerank):
+                return [s["sermon_id"] for s in service.find_relevant_sermons_from_vectors(manifest["sermons"], question, {}, {})]
+        keep = lambda q, a, hits: hits
+        flip = lambda q, a, hits: list(reversed(hits))  # a reranker that disagrees with the retrieval scores
+        self.assertEqual(top("노아의 방주에 대해 어떤 설교를 하셨나요?", keep), ["ark", "money"])
+        self.assertEqual(top("노아의 방주에 대해 어떤 설교를 하셨나요?", flip), ["money", "ark"])
+        self.assertEqual(top("노아의 방주와 갈 6:9에 대해 어떤 설교를 하셨나요?", flip, ["갈 6:9"]), ["ark", "money"])
 
     def test_invalid_embeddings_do_not_publish(self):
         before = self.s3.objects[MANIFEST_KEY]
