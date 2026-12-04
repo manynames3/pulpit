@@ -133,6 +133,13 @@ the count still fail. Results on fresh answers:
 | Fail: other | 1 (a title with a typo) | 1 (quotes reworded from the transcript) |
 | Cited a sermon that was not retrieved | 0 | 0 |
 
+**The typo was the answer model miscopying Korean.** After deploy, live answers cited real retrieved sermons with one
+syllable changed (저녁 as 저녕, 있나니 as 애나니); neither form occurs anywhere in the archive. `repair_citations` now
+rewrites a cited span to the retrieved title when exactly one Hangul syllable differs, only toward a sermon that was
+retrieved, and the check still judges the result. The report records whether the repair changed each answer. On a fresh
+run it changed 1 golden answer and no dev answers. Golden then passed 21 of 22, the best of any run, with the remaining
+failure a correct refusal. Dev stayed at 26 of 30: three correct refusals and one bracketed English translation of a Korean line.
+
 **The answer model catches what abstention misses.** Retrieval returned sermons for 8 golden and dev questions about
 topics the archive does not cover. All 8 answers say that no sermon addresses the topic (read by hand, not by a model
 judge); some then mention a related use, such as a sermon that uses chess as an illustration.
@@ -164,7 +171,24 @@ extrapolated parable to a span that only names the parable. Most of its own new 
 seed) and read against their quotes: 35 quotes support the whole claim, 5 support only part of a compound claim (an added
 detail rides along, as in "all three sermons warn..." backed by one sermon), and none is unrelated. That is the same
 weakness as the Athaliah miss, so a passed claim means its core is in the excerpts, not every detail. Neither prompt
-replaces reading: the counts bound the problem, and the quotes make reading fast. One reply per first-judge golden run could not be parsed (the judge revised its
+replaces reading: the counts bound the problem, and the quotes make reading fast.
+
+**A second pass catches the error the quoting judge missed.** `scripts/check_claim_support.py` (Claude Sonnet 4.6) shows,
+for each quoted claim, the answer itself, the quote and the excerpt around it, and asks whether a reader would come away
+believing something false: material, minor or supported. Seeing the answer's own words is what matters; the judge had
+paraphrased "Athaliah married Ahaziah" into something true. The prompt was revised once: at first it called all three
+known-good controls (Babel, Naaman, blame) partial, so minor elaborations got their own verdict. Results, every material
+flag read by hand:
+
+| Support check | Claims | Supported / minor / material | Material flags that are real |
+|---|---|---|---|
+| Rejudged answers (the 489 the quoting judge passed) | 489 | 409 / 73 / 5 | 3: the Athaliah error, a year the excerpts do not give, "all three sermons" backed by one |
+| 40 of those drawn at random (fresh seed) | 40 | 33 / 7 / 0 | none flagged |
+| Held out: a later golden run it had not seen | 315 | 272 / 41 / 1 | 0: the flag misread a sermon's point |
+
+So material flags are rare (6 in 804 claims) and half are real, which makes them cheap to read. The two false flags came
+from support sitting outside the window around the judge's quote. It still rated the extrapolated parable minor, not
+material, so 1 of the 3 hand-found problems remains a miss. Three replies could not be parsed and are counted as errors. One reply per first-judge golden run could not be parsed (the judge revised its
 verdict mid-reply) and counts as an error, not a pass.
 
 **A prompt guard for that error made answers worse, so it was reverted.** Rule 1 of the answer prompt was extended to say the

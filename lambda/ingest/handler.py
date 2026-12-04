@@ -33,7 +33,7 @@ CHUNK_OVERLAP_WORDS = int(os.environ.get("PULPIT_CHUNK_OVERLAP_WORDS", 120))
 
 SKIP_KEYWORDS = [
     "#shorts", "교회소식", "하이라이트", "간증 영상", "소풍", "수련회",
-    "달란트", "Lock-In", "lock-in", "환영인사", "감사의 말씀ㅣ", "소개",
+    "달란트", "Lock-In", "lock-in", "환영인사", "감사의 말씀ㅣ", "소개", "특송",
 ]
 
 

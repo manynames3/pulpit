@@ -409,7 +409,7 @@ stopped_due_to_ip_block = False
 CONSECUTIVE_EXIST_STOP = int(os.environ.get("PULPIT_CONSECUTIVE_EXIST_STOP", "5"))
 skip_keywords = ["#shorts", "교회소식", "하이라이트", "간증 영상",
                  "소풍", "수련회", "달란트", "Lock-In", "lock-in",
-                 "환영인사", "감사의 말씀ㅣ", "소개"]
+                 "환영인사", "감사의 말씀ㅣ", "소개", "특송"]
 
 for target_year in YEAR_FILTERS:
     videos = get_videos_for_year(target_year)
