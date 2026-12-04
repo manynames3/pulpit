@@ -76,7 +76,7 @@ def run_case(service, case, judge_model=None):
         return row, None
     language = service.answer_language_for_question(case["question"])
     prompt = f"{service.build_sermon_context(sermons)}\n\nQuestion: {case['question']}"
-    answer = service.invoke_bedrock(prompt, language)
+    answer = service.repair_citations(service.invoke_bedrock(prompt, language), sermons)
     check = service.check_citations(answer, sermons)
     row["citation"] = {"status": check["status"], "reason": check.get("reason"),
                        "citations": len(check["citations"]), "unresolved": len(check["unresolved"])}

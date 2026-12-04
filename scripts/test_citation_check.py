@@ -10,7 +10,7 @@ from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lambda/query"))
-from citation_check import check_citations, withheld_answer  # noqa: E402
+from citation_check import check_citations, repair_citations, withheld_answer  # noqa: E402
 import test_korean_search as legacy_tests  # noqa: E402
 service = legacy_tests.query_service
 
@@ -70,6 +70,19 @@ class CitationCheckTests(unittest.TestCase):
             self.assertEqual(check_citations(f"[결혼에 관하여] {span}", sermons)["status"], "fail", span)
         # Only bracketed references and quotes is an answer that cites no sermon.
         self.assertEqual(check_citations("[1 Kings 14]", sermons)["reason"], "answer cites no retrieved sermon")
+
+    def test_one_syllable_title_slips_are_repaired_only_toward_a_retrieved_sermon(self):
+        sermons = [{"title": "금요저녁예배ㅣThen How? 누가복음 11장", "date": "2026-01-10"},
+                   {"title": '신년예배ㅣ“복이 있나니” | 온라인', "date": "2023-01-02"}]
+        answer = '[금요저녕예배ㅣThen How? — 2026-01-10] [신년예배ㅣ"복이 애나니"] [Sermon 1]'
+        repaired = repair_citations(answer, sermons)
+        self.assertEqual(repaired, '[금요저녁예배ㅣThen How? — 2026-01-10] [신년예배ㅣ“복이 있나니”] [Sermon 1]')
+        self.assertEqual(check_citations(repaired, sermons)["status"], "pass")
+        # Two slips, an English slip, or the right title with another sermon's date stay unresolved.
+        for span in ("[금요저녕예뱌ㅣThen How?]", "[금요저녁예배ㅣThen Hew?]", "[금요저녕예배ㅣThen How? — 2023-01-02]"):
+            self.assertEqual(check_citations(repair_citations(span, sermons), sermons)["status"], "fail", span)
+        result, _ = answer_with("Hope [Living Hpoe — 2026-02-01] [은혜의 복윽]")
+        self.assertEqual(result["answer"], "Hope [Living Hpoe — 2026-02-01] [은혜의 복음]")
 
     def test_messages_that_are_not_generated_answers_are_skipped(self):
         for language in ("en", "ko"):
