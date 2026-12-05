@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Measure the live reranker and answer model on recorded planner output (local only, calls Bedrock).
 
+A "claude-" --answer-model calls the Claude API with ANTHROPIC_API_KEY, an `ant auth login` profile, or the key in
+the SSM parameter named by ANTHROPIC_API_KEY_PARAM.
+
     python3 scripts/evaluate_end_to_end.py --index /path/to/transcripts/index.json --guardrail-id ID
 
 Retrieval runs exactly as in the gate (deployed publisher, in-memory fakes, recorded query embeddings,
@@ -27,7 +30,7 @@ import botocore.exceptions
 import evaluate_retrieval as gate
 from record_planner_cases import StrictClient
 
-DEPLOYED_ANSWER_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"  # environments/dev/terraform.tfvars
+DEPLOYED_ANSWER_MODEL = "claude-haiku-5-5"  # environments/dev/terraform.tfvars
 JUDGE_PROMPT = """You check whether an answer is supported by the sermon excerpts it was written from. The excerpts are
 speech-to-text transcripts in Korean, often with recognition errors.
 List the answer's claims about what the sermons or the pastor say. Ignore headings, citations, and statements that the
@@ -131,6 +134,8 @@ def main(argv=None):
             row, answer = run_case(service, case, args.judge_model)
         except botocore.exceptions.ClientError:  # StrictClient kept the error, e.g. the judge's daily token quota
             pass
+        except service.AnswerUnavailable as error:  # Claude API outage, throttling or refusal
+            client.error = client.error or error
         if client.error:
             print(f"INCOMPLETE: Bedrock call failed for {gate.case_id(case)}: {client.error}")
             return 2

@@ -25,6 +25,7 @@ resource "aws_lambda_function" "query" {
       BEDROCK_MODEL_PLANNER    = var.bedrock_model_planner
       BEDROCK_MODEL_RERANKER   = var.bedrock_model_reranker
       BEDROCK_MODEL_ANSWER     = var.bedrock_model_answer
+      ANTHROPIC_API_KEY_PARAM  = "/pulpit/${var.environment}/anthropic_api_key" # read only for "claude-" answer models
       TRANSCRIPT_BUCKET        = var.transcript_bucket
       PULPIT_RETRIEVAL_BACKEND = "s3vectors"
       PULPIT_INDEX_KEY         = "indexes/retrieval/manifest.json"
@@ -144,6 +145,12 @@ resource "aws_iam_role_policy" "query_lambda" {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel"]
         Resource = "*"
+      },
+      {
+        # Claude API key for "claude-" answer models; stored by scripts/set-anthropic-key.sh, never in Terraform.
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter"]
+        Resource = "arn:aws:ssm:*:*:parameter/pulpit/${var.environment}/anthropic_api_key"
       },
       {
         # Apply guardrails to generated responses.

@@ -24,8 +24,14 @@ class StrictClient:
 
     def converse(self, **kwargs):
         time.sleep(1)  # The quota is per account, so recording must leave room for the live app.
+        return self.keep_error(self.client.converse, kwargs)
+
+    def apply_guardrail(self, **kwargs):  # Claude-API answer models are screened by the guardrail directly
+        return self.keep_error(self.client.apply_guardrail, kwargs)
+
+    def keep_error(self, method, kwargs):
         try:
-            return self.client.converse(**kwargs)
+            return method(**kwargs)
         except Exception as error:
             self.error = error
             raise

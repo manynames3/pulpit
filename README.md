@@ -42,7 +42,7 @@ Retrieval uses Amazon S3 Vectors for semantic candidates and sharded S3 keyword 
 | API | API Gateway REST API, Lambda Python 3.12 |
 | Auth | Amazon Cognito user pools and groups |
 | Retrieval | Amazon S3 Vectors, sharded lexical index in S3, Titan embeddings, Lambda reranking |
-| LLM | Bedrock Claude Haiku 4.5 answers, Nova Lite planning/reranking, Bedrock Guardrails |
+| LLM | Claude Haiku 5.5 answers (Claude API), Nova Lite planning/reranking, Bedrock Guardrails on both |
 | Data | S3, DynamoDB cache, DynamoDB query log |
 | Infrastructure | Terraform modules, Terraform-managed CloudFormation stack for S3 Vectors, GitHub Actions |
 | Ingestion | Python local runner, YouTube Data API, `yt-dlp`, `youtube-transcript-api` |

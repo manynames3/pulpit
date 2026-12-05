@@ -39,7 +39,8 @@ dynamodb = boto3.resource("dynamodb")
 
 PLANNER_MODEL_ID  = os.environ["BEDROCK_MODEL_PLANNER"]
 RERANKER_MODEL_ID = os.environ["BEDROCK_MODEL_RERANKER"]
-ANSWER_MODEL_ID   = os.environ["BEDROCK_MODEL_ANSWER"]
+ANSWER_MODEL_ID   = os.environ["BEDROCK_MODEL_ANSWER"]  # a "claude-" ID goes to the Claude API, anything else to Bedrock
+ANSWER_EFFORT     = os.environ.get("ANSWER_EFFORT", "low")
 EMBED_MODEL_ID    = "amazon.titan-embed-text-v2:0"
 BUCKET            = os.environ["TRANSCRIPT_BUCKET"]
 INDEX_KEY         = os.environ.get("PULPIT_INDEX_KEY", "transcripts/index.json")
@@ -399,9 +400,10 @@ def answer_question(question, user_id="anonymous", user_groups="member", cache_o
     answer_generation_unavailable = False
     try:
         answer = invoke_bedrock(prompt, answer_language)
-    except ClientError as error:
-        code = error.response.get("Error", {}).get("Code", "")
-        if code not in {"ServiceUnavailableException", "ThrottlingException", "ModelTimeoutException"}:
+    except (ClientError, AnswerUnavailable) as error:
+        code = str(error) if isinstance(error, AnswerUnavailable) else error.response.get("Error", {}).get("Code", "")
+        if isinstance(error, ClientError) and code not in {"ServiceUnavailableException", "ThrottlingException",
+                                                           "ModelTimeoutException"}:
             raise
         print(f"Answer model unavailable: {code}; returning retrieved sources")
         answer_generation_unavailable = True
@@ -2271,7 +2273,58 @@ def reply_text(resp):
     return next(block["text"] for block in resp["output"]["message"]["content"] if "text" in block)
 
 
+class AnswerUnavailable(Exception):
+    """The answer model gave no usable reply (outage, throttling, refusal); the caller shows sources instead."""
+
+
+_claude = None
+
+
+def claude_client():
+    global _claude
+    if _claude is None:
+        import anthropic  # only Claude-API answer models need the SDK
+        param = os.environ.get("ANTHROPIC_API_KEY_PARAM")
+        key = boto3.client("ssm").get_parameter(Name=param, WithDecryption=True)["Parameter"]["Value"] if param else None
+        # No parameter (local eval): the SDK's own lookup, ANTHROPIC_API_KEY or an `ant auth login` profile.
+        _claude = anthropic.Anthropic(api_key=key, timeout=20.0, max_retries=1)  # API Gateway cuts at 29s
+    return _claude
+
+
+def guardrail_block(source, text):
+    """Run the Bedrock guardrail on its own; the text to show if it intervened, else None."""
+    resp = bedrock.apply_guardrail(guardrailIdentifier=GUARDRAIL_ID, guardrailVersion=GUARDRAIL_VER,
+                                   source=source, content=[{"text": {"text": text}}])
+    if resp["action"] != "GUARDRAIL_INTERVENED":
+        return None
+    return "".join(output.get("text", "") for output in resp.get("outputs", []))
+
+
+def invoke_claude(prompt, preferred_language="en"):
+    """Claude API answer, screened by the same guardrail Converse applies: the prompt first, then the reply."""
+    import anthropic
+    blocked = guardrail_block("INPUT", prompt)
+    if blocked is not None:
+        return blocked
+    try:
+        resp = claude_client().messages.create(
+            model=ANSWER_MODEL_ID,
+            max_tokens=4000,  # thinking counts toward it
+            system=system_prompt_for_language(preferred_language),
+            messages=[{"role": "user", "content": prompt}],
+            output_config={"effort": ANSWER_EFFORT})
+    except (anthropic.RateLimitError, anthropic.InternalServerError, anthropic.APIConnectionError) as error:
+        raise AnswerUnavailable(type(error).__name__) from error
+    text = "".join(block.text for block in resp.content if block.type == "text")
+    if resp.stop_reason == "refusal" or not text:
+        raise AnswerUnavailable(f"stop_reason={resp.stop_reason} request_id={resp._request_id}")
+    blocked = guardrail_block("OUTPUT", text)
+    return text if blocked is None else blocked
+
+
 def invoke_bedrock(prompt, preferred_language="en"):
+    if ANSWER_MODEL_ID.startswith("claude-"):
+        return invoke_claude(prompt, preferred_language)
     resp = bedrock.converse(
         modelId=ANSWER_MODEL_ID,
         system=[{"text": system_prompt_for_language(preferred_language)}],

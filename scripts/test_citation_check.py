@@ -5,6 +5,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
@@ -129,6 +130,48 @@ class CitationCheckTests(unittest.TestCase):
         self.assertEqual(cached["citation_check"], result["citation_check"])
         self.assertEqual(cached["answer_withheld_reason"], result["answer_withheld_reason"])
         self.assertTrue(cached["answer_generation_unavailable"])
+
+
+class ClaudeAnswerTests(unittest.TestCase):
+    """A "claude-" answer model goes to the Claude API, screened by the Bedrock guardrail on both sides."""
+
+    def invoke(self, blocks, stop="end_turn", input_action="NONE", output_action="NONE"):
+        reply = SimpleNamespace(content=blocks, stop_reason=stop, _request_id="req_test")
+        client = Mock()
+        client.messages.create.return_value = reply
+        guard = Mock(side_effect=[{"action": input_action, "outputs": [{"text": "input blocked"}]},
+                                  {"action": output_action, "outputs": [{"text": "output blocked"}]}])
+        with patch.multiple(service, ANSWER_MODEL_ID="claude-haiku-5-5", claude_client=Mock(return_value=client)), \
+                patch.object(service.bedrock, "apply_guardrail", guard):
+            try:
+                return service.invoke_bedrock("prompt", "en"), client, guard
+            except service.AnswerUnavailable as error:
+                return error, client, guard
+
+    def test_reads_the_text_after_a_thinking_block_and_screens_both_sides(self):
+        answer, client, guard = self.invoke([SimpleNamespace(type="thinking", thinking=""),
+                                             SimpleNamespace(type="text", text=UNCITED)])
+        self.assertEqual(answer, UNCITED)
+        self.assertEqual([call.kwargs["source"] for call in guard.call_args_list], ["INPUT", "OUTPUT"])
+        sent = client.messages.create.call_args.kwargs
+        self.assertEqual(sent["model"], "claude-haiku-5-5")
+        self.assertFalse({"temperature", "top_p", "top_k"} & set(sent))  # Haiku 5.5 rejects sampling parameters
+
+    def test_guardrail_interventions_replace_the_answer(self):
+        answer, client, _ = self.invoke([], input_action="GUARDRAIL_INTERVENED")
+        self.assertEqual(answer, "input blocked")
+        client.messages.create.assert_not_called()
+        answer, _, _ = self.invoke([SimpleNamespace(type="text", text=UNCITED)], output_action="GUARDRAIL_INTERVENED")
+        self.assertEqual(answer, "output blocked")
+
+    def test_a_refusal_or_empty_reply_shows_sources_instead(self):
+        for blocks, stop in (([], "refusal"), ([SimpleNamespace(type="thinking", thinking="")], "max_tokens")):
+            error, _, guard = self.invoke(blocks, stop)
+            self.assertIsInstance(error, service.AnswerUnavailable)
+            self.assertEqual(guard.call_count, 1)  # nothing to screen on the way out
+        result, _ = answer_with(None, invoke=Mock(side_effect=error))
+        self.assertTrue(result["answer_generation_unavailable"])
+        self.assertEqual(result["citation_check"]["status"], "skipped")
 
 
 if __name__ == "__main__":

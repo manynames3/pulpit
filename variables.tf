@@ -36,6 +36,7 @@ variable "ingest_schedule" {
 # us.amazon.nova-pro-v1:0                       stronger Amazon model
 # us.anthropic.claude-haiku-4-5-20251001-v1:0   balanced Anthropic model
 # us.anthropic.claude-sonnet-4-6                premium model
+# claude-haiku-5-5                              answer only: Claude API, key in SSM (scripts/set-anthropic-key.sh)
 variable "bedrock_model_planner" {
   description = "Bedrock LLM model ID used to analyze questions into retrieval subqueries."
   default     = "amazon.nova-lite-v1:0"
@@ -47,7 +48,7 @@ variable "bedrock_model_reranker" {
 }
 
 variable "bedrock_model_answer" {
-  description = "Bedrock LLM model ID used to synthesize the final cited answer."
+  description = "Model that writes the final cited answer: a Bedrock model ID, or a Claude API ID (claude-...) whose key is in SSM."
   default     = "amazon.nova-lite-v1:0"
 }
 
