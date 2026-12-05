@@ -79,7 +79,7 @@ MIN_CHUNK_SEMANTIC_SCORE = 0.22
 SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
 # Without any term match, only a chunk this similar is evidence; unrelated topics reach 0.56 on golden and dev.
 MIN_SEMANTIC_ONLY_SCORE = 0.60
-RETRIEVAL_VERSION = "v24-date-pin"
+RETRIEVAL_VERSION = "v25-citation-rules"  # also keys the answer cache, so prompt changes bump it
 TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 ASCII_TERM_RE = re.compile(r"^[a-z0-9]+$")
 HANGUL_RE = re.compile(r"[가-힣]")
@@ -336,7 +336,8 @@ You are given the most relevant sermon excerpts from the archive, retrieved by s
 
 Rules you must always follow:
 1. Only answer based on the sermon content actually provided — never fabricate.
-2. Cite every claim: [Sermon Title — Date]
+2. Cite every claim: [Sermon Title — Date]. Square brackets are only for these citations: write Bible
+   references, quotes and notes without brackets, and repeat the title and date rather than writing "same sermon".
 3. List every relevant sermon you find in the provided excerpts.
 4. If none of the provided sermons address the question, say so clearly.
 5. Never give personal spiritual advice beyond what was taught from the pulpit.
