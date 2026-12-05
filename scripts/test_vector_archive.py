@@ -203,7 +203,8 @@ class SnapshotTests(unittest.TestCase):
     def test_numeric_rerank_ids_are_validated_and_deduplicated(self):
         entry = fixture()["sermons"][0]
         hits = [service.build_chunk_hit(entry, chunk, 0.5, 1, 0.8) for chunk in entry["chunks"]]
-        reply = {"output": {"message": {"content": [{"text": '{"candidate_ids":[2,2,0,99,true]}' }]}}}
+        reply = {"output": {"message": {"content": [{"reasoningContent": {"reasoningText": {"text": "..."}}},
+                                                    {"text": '{"candidate_ids":[2,2,0,99,true]}' }]}}}
         with patch.object(service, "get_intermediate_cache", return_value=None), \
              patch.object(service, "put_intermediate_cache"), \
              patch.object(service.bedrock, "converse", return_value=reply):
