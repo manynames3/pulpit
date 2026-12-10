@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline tests for crisis detection, query-log expiry, catalog hiding and request validation."""
 
+import importlib.util
 import json
 import os
 import sys
@@ -19,6 +20,11 @@ for key, value in {
 
 import handler  # noqa: E402
 import query_service  # noqa: E402
+
+os.environ.setdefault("INGEST_QUEUE_URL", "https://sqs.us-east-1.amazonaws.com/0/test-queue")
+_spec = importlib.util.spec_from_file_location("admin_trigger", Path(__file__).resolve().parents[1] / "lambda" / "admin-trigger" / "handler.py")
+admin_trigger = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(admin_trigger)
 
 
 def test_crisis_detection():
@@ -66,9 +72,23 @@ def test_bad_query_bodies_get_400():
         assert result["statusCode"] == 400, body
 
 
+def test_bad_admin_bodies_get_400_without_queuing():
+    sent = []
+    original = admin_trigger.sqs
+    admin_trigger.sqs = type("FakeSqs", (), {"send_message": lambda self, **kw: sent.append(kw)})()
+    try:
+        for body in ["[]", "null", "5", "not json", json.dumps({"maxNewPerRun": "abc"})]:
+            event = {"body": body, "requestContext": {"authorizer": {"claims": {"cognito:groups": "staff"}}}}
+            assert admin_trigger.lambda_handler(event, None)["statusCode"] == 400, body
+    finally:
+        admin_trigger.sqs = original
+    assert not sent
+
+
 if __name__ == "__main__":
     test_crisis_detection()
     test_query_log_expiry_is_a_number()
     test_catalog_hides_hidden_sermons()
     test_bad_query_bodies_get_400()
+    test_bad_admin_bodies_get_400_without_queuing()
     print("Query safety tests passed")

@@ -28,6 +28,8 @@ def lambda_handler(event, context):
         return response(403, {"error": "Admin access is required."})
 
     body = parse_body(event)
+    if body is None:
+        return response(400, {"error": "Request body must be a JSON object."})
     try:
         payload = build_payload(body, claims)
     except (TypeError, ValueError):
@@ -78,8 +80,8 @@ def parse_body(event):
     try:
         body = json.loads(event.get("body") or "{}")
     except json.JSONDecodeError:
-        return {}
-    return body if isinstance(body, dict) else {}
+        return None
+    return body if isinstance(body, dict) else None
 
 
 def int_or_default(value, default):
