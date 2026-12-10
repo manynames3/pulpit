@@ -16,7 +16,6 @@ module "ingestion" {
 }
 
 # Custom hybrid retrieval uses S3 Vectors and sharded lexical snapshots.
-# The experimental Bedrock Knowledge Base module remains inactive.
 
 module "query" {
   source                 = "./modules/query"

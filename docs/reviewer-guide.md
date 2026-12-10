@@ -90,7 +90,6 @@ python3 -m http.server 8767 --directory frontend-alternative
 
 - The live frontend requires Cognito access to search the private archive.
 - The AWS ingest Lambda path is not the preferred ingestion route because of YouTube cloud-IP blocking.
-- `modules/knowledge-base` is retained as a previous/experimental path and is not active in `main.tf`.
 - Checkov is currently soft-fail in CI, useful for visibility but not a hard gate.
 - Custom CloudWatch alarms, dashboards, WAF, and restore drills are not implemented yet.
 

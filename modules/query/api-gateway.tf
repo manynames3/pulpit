@@ -266,6 +266,20 @@ resource "aws_api_gateway_deployment" "pulpit" {
   }
 }
 
+# Stage-wide cap on billed calls: open self-signup means anyone can query.
+# shortcut: one shared limit for all users, so one abuser can slow everyone; add per-user usage plans if traffic grows.
+resource "aws_api_gateway_method_settings" "throttle" {
+  rest_api_id = aws_api_gateway_rest_api.pulpit.id
+  stage_name  = var.environment
+  method_path = "*/*"
+  depends_on  = [aws_api_gateway_deployment.pulpit] # the deployment creates the stage
+
+  settings {
+    throttling_rate_limit  = 2
+    throttling_burst_limit = 10
+  }
+}
+
 resource "aws_lambda_permission" "api_gateway" {
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"

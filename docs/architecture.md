@@ -130,7 +130,6 @@ The repo also contains an AWS ingest Lambda, SQS queue, and DLQ. That path is us
   - `modules/ingestion`: transcript bucket, SQS queue, DLQ, EventBridge rule, ingest Lambda, SSM parameter.
   - `modules/query`: API Gateway, Cognito, Lambda functions, DynamoDB tables, Bedrock Guardrails.
   - `modules/security`: CloudTrail, optional GuardDuty.
-- `modules/knowledge-base` is a previous/experimental path and is not active in `main.tf`.
 
 ### CI/CD
 

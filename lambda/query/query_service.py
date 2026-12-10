@@ -17,7 +17,6 @@ How it works:
 import json
 import os
 import uuid
-import math
 import hashlib
 import re
 import unicodedata
@@ -42,10 +41,8 @@ RERANKER_MODEL_ID = os.environ["BEDROCK_MODEL_RERANKER"]
 ANSWER_MODEL_ID   = os.environ["BEDROCK_MODEL_ANSWER"]
 EMBED_MODEL_ID    = "amazon.titan-embed-text-v2:0"
 BUCKET            = os.environ["TRANSCRIPT_BUCKET"]
-INDEX_KEY         = os.environ.get("PULPIT_INDEX_KEY", "transcripts/index.json")
-RETRIEVAL_BACKEND = os.environ.get("PULPIT_RETRIEVAL_BACKEND", "legacy")
-archive_store = ArchiveStore(s3, boto3.client("s3vectors") if RETRIEVAL_BACKEND == "s3vectors" else None,
-                             BUCKET, INDEX_KEY)
+INDEX_KEY         = os.environ.get("PULPIT_INDEX_KEY", "indexes/retrieval/manifest.json")
+archive_store = ArchiveStore(s3, boto3.client("s3vectors"), BUCKET, INDEX_KEY)
 _archive_manifest = None
 GUARDRAIL_ID      = os.environ["GUARDRAIL_ID"]
 GUARDRAIL_VER     = os.environ["GUARDRAIL_VERSION"]
@@ -59,21 +56,16 @@ LEAD_PASTOR       = os.environ.get("LEAD_PASTOR_NAME", "이혜진 목사")
 
 TOP_K                    = 5     # sermons sent to the Bedrock answer model
 CHUNK_CANDIDATE_LIMIT    = 50    # candidate chunk hits before collapsing to sermons
-PER_SUBQUERY_CHUNK_LIMIT = 80    # wide raw pool; diversified before answer context
 CHUNK_DIVERSITY_PER_SERMON = 3
 MATCHED_CHUNKS_PER_SERMON = 3
 ANSWER_CONTEXT_CHAR_LIMIT = 15000
 RERANK_SNIPPET_CHAR_LIMIT = 220
 SOURCE_SNIPPETS_PER_SERMON = 2
 SOURCE_SNIPPET_CHAR_LIMIT = 360
-FALLBACK_LIMIT           = 30    # max sermons if index has no embeddings yet
 CACHE_TTL_DAYS           = 30
 INTERMEDIATE_CACHE_TTL_DAYS = 7
 INDEX_TTL_SEC            = 600   # reload index every 10 min to pick up new sermons
 INDEX_MARKER_TTL_SEC     = 60    # cheap S3 HEAD cadence for answer-cache invalidation
-MIN_RELEVANCE_SCORE = 0.35
-EXPANDED_RELEVANCE_SCORE = 0.30
-MIN_HYBRID_SCORE = 0.28
 MIN_CHUNK_SEMANTIC_SCORE = 0.22
 # Index: scripture.match_level. Larger than any lexical bonus, so a named passage outranks word overlap.
 SCRIPTURE_BONUS = (0.0, 1.0, 1.5)
@@ -87,18 +79,6 @@ _HANGUL = re.compile(r"[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]")
 _KO_TOKEN_RE = re.compile(r"[0-9A-Za-z\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]+")
 _KO_TOKEN_TRIM = ".,!?;:'\"()[]{}「」『』【】—–…·"
 QUERY_BUNDLE_LIMIT = 8
-QUERY_EXPANSION_TERM_LIMIT = 12
-BM25_K1 = 1.35
-BM25_B = 0.72
-BM25_FIELD_WEIGHTS = {
-    "title": 4.0,
-    "topics": 3.4,
-    "key_themes": 3.0,
-    "scripture": 3.2,
-    "description": 1.6,
-    "chunk_metadata": 2.0,
-    "chunk": 1.0,
-}
 SYNONYM_CONFIG_PATH = Path(os.environ.get(
     "PULPIT_SYNONYM_CONFIG",
     Path(__file__).with_name("retrieval_synonyms.json"),
@@ -197,8 +177,6 @@ KOREAN_STOP_TERMS = {
     "있나요", "있는", "있을까요", "최근", "최근에", "찾아", "찾아줘",
     "했나", "했나요", "하셨나", "하셨나요",
 }
-
-RECENT_QUERY_TERMS = ("최근", "최근에", "요즘", "latest", "recent", "recently")
 
 KOREAN_LEXICAL_ALIASES = {
     "자만": ["교만", "오만"],
@@ -325,9 +303,12 @@ for _group in _CROSSWALK_GROUPS:
     for _term in _group:
         _CROSSWALK_INDEX[_term.lower()] = _group
 
+# First-person phrases only: a bare "abuse" also matched "substance abuse" sermon questions.
 CRISIS_KEYWORDS = [
-    "suicide", "kill myself", "self harm", "abuse", "hurt myself",
-    "don't want to live", "end my life", "hurting me"
+    "suicide", "suicidal", "kill myself", "self harm", "self-harm", "hurt myself",
+    "want to die", "don't want to live", "end my life", "hurting me",
+    "abusing me", "abuses me", "being abused", "abused me",
+    "죽고 싶", "죽고싶", "자살", "자해", "살고 싶지 않", "살기 싫",
 ]
 
 SYSTEM_PROMPT = """You are Pulpit, a sermon research assistant for Atlanta Bethel Church.
@@ -351,7 +332,6 @@ _index_marker = ""
 _index_marker_loaded_at = None
 _retrieval_config = None
 _retrieval_config_loaded_at = None
-_query_variant_cache = {}
 
 
 def answer_question(question, user_id="anonymous", user_groups="member", cache_only=False):
@@ -576,16 +556,7 @@ def find_relevant_sermons(question, retrieval_config=None, question_analysis=Non
     if not index:
         return []
 
-    if RETRIEVAL_BACKEND == "s3vectors":
-        return find_relevant_sermons_from_vectors(index, question, retrieval_config, question_analysis)
-
-    if any(entry.get("chunks") for entry in index):
-        chunk_results = find_relevant_sermons_from_chunks(index, question, retrieval_config, question_analysis)
-        if chunk_results:
-            return chunk_results
-
-    entries_with_embeddings = [e for e in index if e.get("embedding")]
-    return find_relevant_sermons_by_sermon_embedding(index, entries_with_embeddings, question, retrieval_config)
+    return find_relevant_sermons_from_vectors(index, question, retrieval_config, question_analysis)
 
 
 def scripture_levels(index, question):
@@ -663,10 +634,10 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
                 "chunk_id": cid, "semantic_score": 0.0, "lexical_score": 0.0})
             hit["semantic_score"] = max(hit["semantic_score"], score)
     levels = {**scripture_levels(index, question), **date_levels(index, question)}
-    for sid in set(levels) - {hit["sermon_id"] for hit in candidates.values()}:
-        # Sermons on the passage or date can miss both candidate lists; the passage is usually read at the start.
-        chunk = archive_store.hydrate(manifest, [sid])[0]["chunks"][0]
-        cid = chunk["chunk_id"]
+    missing = set(levels) - {hit["sermon_id"] for hit in candidates.values()}
+    # Sermons on the passage or date can miss both candidate lists; the passage is usually read at the start.
+    for sermon in archive_store.hydrate(manifest, missing):
+        sid, cid = sermon["sermon_id"], sermon["chunks"][0]["chunk_id"]
         candidates[cid] = {"entry": entries[sid], "sermon_id": sid, "chunk_id": cid,
                            "semantic_score": 0.0, "lexical_score": 1.0}
     for hit in candidates.values():
@@ -705,76 +676,6 @@ def find_relevant_sermons_from_vectors(index, question, retrieval_config, questi
     return collapse_chunk_hits_to_sermons(reranked, retrieval_config, ordered=True)
 
 
-def find_relevant_sermons_by_sermon_embedding(index, entries_with_embeddings, question, retrieval_config=None):
-    if entries_with_embeddings:
-        query_bundle = build_query_bundle(index, question)
-        ranked = rank_sermons(entries_with_embeddings, query_bundle, retrieval_config)
-        if ranked:
-            keyword_ranked = rerank_keyword_matches(ranked, " ".join(query_bundle))
-            if keyword_ranked:
-                keyword_top = keyword_ranked[:TOP_K]
-                keyword_scores = [score for _, score in keyword_top]
-                print(f"Keyword-ranked top {TOP_K} scores: {[f'{s:.3f}' for s in keyword_scores]}")
-                return [entry for entry, _ in keyword_top]
-
-            top = ranked[:TOP_K]
-            scores = [score for _, score in top]
-            print(f"Top {TOP_K} similarity scores: {[f'{s:.3f}' for s in scores]}")
-            if scores[0] >= MIN_RELEVANCE_SCORE:
-                return [entry for entry, _ in top]
-
-            variants = filter_query_variants(index, expand_query_variants(question))
-            if variants:
-                print(f"Retrying retrieval with variants: {variants}")
-                expanded_ranked = rank_sermons(entries_with_embeddings, variants, retrieval_config)
-                if expanded_ranked:
-                    expanded_top = expanded_ranked[:TOP_K]
-                    expanded_scores = [score for _, score in expanded_top]
-                    print(f"Expanded top {TOP_K} scores: {[f'{s:.3f}' for s in expanded_scores]}")
-                    if expanded_scores[0] >= EXPANDED_RELEVANCE_SCORE:
-                        return [entry for entry, _ in expanded_top]
-
-            print(f"Top score {scores[0] if scores else 'n/a'} below thresholds {MIN_RELEVANCE_SCORE}/{EXPANDED_RELEVANCE_SCORE}")
-            return []
-
-    # Fallback: no embeddings yet — return most recent sermons
-    print(f"No embeddings in index — falling back to {FALLBACK_LIMIT} most recent sermons")
-    all_entries = sorted(index, key=lambda e: e.get("date", ""), reverse=True)
-    return all_entries[:FALLBACK_LIMIT]
-
-
-def find_relevant_sermons_from_chunks(index, question, retrieval_config=None, question_analysis=None):
-    subqueries = subqueries_for_retrieval(question, question_analysis)
-    chunk_hits = retrieve_union(subqueries, index, retrieval_config=retrieval_config, top_n=CHUNK_CANDIDATE_LIMIT)
-    if not chunk_hits:
-        return []
-
-    if is_literal_keyword_query(question):
-        lexical_hits = [hit for hit in chunk_hits if hit["lexical_score"] > 0]
-        if lexical_hits:
-            chunk_hits = lexical_hits
-        else:
-            print(f"No literal chunk mentions found for exact query '{question}'")
-            return []
-
-    best = chunk_hits[0]
-    print(
-        f"Top chunk scores — combined={best['combined_score']:.3f}, "
-        f"semantic={best['semantic_score']:.3f}, lexical={best['lexical_score']}"
-    )
-    if (
-        best["combined_score"] < MIN_HYBRID_SCORE
-        and best["semantic_score"] < MIN_CHUNK_SEMANTIC_SCORE
-        and best["lexical_score"] == 0
-    ):
-        print("Chunk retrieval below hybrid thresholds")
-        return []
-
-    expanded_hits = expand_neighbors(chunk_hits, flatten_index_chunks(index), window=1)
-    reranked_hits = rerank_evidence_chunks(question, question_analysis or {}, expanded_hits)
-    return collapse_chunk_hits_to_sermons(reranked_hits, retrieval_config)
-
-
 def subqueries_for_retrieval(question, question_analysis=None):
     analysis_subqueries = []
     if isinstance(question_analysis, dict):
@@ -782,45 +683,6 @@ def subqueries_for_retrieval(question, question_analysis=None):
 
     subqueries = [question] + analysis_subqueries
     return dedupe_strings([query for query in subqueries if query.strip()])
-
-
-def retrieve_union(subqueries: list[str], index: list, retrieval_config=None, top_n: int = CHUNK_CANDIDATE_LIMIT) -> list:
-    union = {}
-    per_subquery_limit = max(PER_SUBQUERY_CHUNK_LIMIT, top_n * 2)
-
-    for subquery in subqueries:
-        query_variants = build_query_bundle(index, subquery, include_llm_expansion=False)
-        for hit in rank_chunk_hits(
-            index,
-            query_variants,
-            subquery,
-            retrieval_config=retrieval_config,
-            limit=per_subquery_limit,
-        ):
-            chunk_id = hit.get("chunk_id")
-            if not chunk_id:
-                continue
-
-            existing = union.get(chunk_id)
-            if not existing or hit.get("score", 0) > existing.get("score", 0):
-                union[chunk_id] = hit
-
-    hits = sorted(
-        union.values(),
-        key=lambda item: (
-            item.get("score", item.get("combined_score", 0)),
-            item.get("lexical_score", 0),
-            item.get("semantic_score", 0),
-        ),
-        reverse=True,
-    )
-    diversified = diversify_chunk_hits(hits, top_n=top_n)
-    print(
-        f"Union retrieval: {len(subqueries)} subqueries produced {len(hits)} unique chunks "
-        f"across {count_unique_sermons(hits)} sermons; diversified to {len(diversified)} chunks "
-        f"across {count_unique_sermons(diversified)} sermons"
-    )
-    return diversified
 
 
 def diversify_chunk_hits(hits, top_n=CHUNK_CANDIDATE_LIMIT, per_sermon_limit=CHUNK_DIVERSITY_PER_SERMON):
@@ -860,14 +722,6 @@ def diversify_chunk_hits(hits, top_n=CHUNK_CANDIDATE_LIMIT, per_sermon_limit=CHU
             break
 
     return selected
-
-
-def count_unique_sermons(hits):
-    return len({
-        hit.get("sermon_id") or hit.get("entry", {}).get("sermon_id")
-        for hit in hits
-        if hit.get("sermon_id") or hit.get("entry", {}).get("sermon_id")
-    })
 
 
 def flatten_index_chunks(index):
@@ -1047,72 +901,6 @@ def configured_priority(entry, retrieval_config=None):
     )
 
 
-def rank_sermons(entries_with_embeddings, queries, retrieval_config=None):
-    vectors = []
-    for query in queries:
-        vec = embed_text(query)
-        if vec:
-            vectors.append(vec)
-
-    if not vectors:
-        return []
-
-    scored = []
-    for entry in entries_with_embeddings:
-        score = max(cosine_similarity(vec, entry["embedding"]) for vec in vectors)
-        scored.append((entry, score))
-
-    return sorted(
-        scored,
-        key=lambda item: (
-            configured_priority(item[0], retrieval_config),
-            pastor_priority(item[0]),
-            item[1]
-        ),
-        reverse=True
-    )
-
-
-def build_query_bundle(index, question, include_llm_expansion=True):
-    variants = []
-    seen = {question.strip().lower()}
-
-    expanded_query_terms = sorted(
-        expand_query(question),
-        key=lambda item: (item != question.strip().lower(), len(item), item),
-    )
-    candidates = expanded_query_terms + static_query_variants(question) + extract_literal_terms(question)
-    if include_llm_expansion:
-        candidates.extend(expand_query_variants(question))
-
-    for candidate in candidates:
-        core = normalize_variant(candidate)
-        if not core:
-            continue
-        key = core.lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        variants.append(core)
-
-    exact_matches = []
-    semantic_fallbacks = []
-    for variant in variants:
-        if archive_contains_term(index, variant):
-            exact_matches.append(variant)
-        elif should_keep_semantic_variant(variant):
-            semantic_fallbacks.append(variant)
-
-    expanded = exact_matches[:QUERY_BUNDLE_LIMIT - 1]
-    remaining = QUERY_BUNDLE_LIMIT - 1 - len(expanded)
-    if remaining > 0:
-        expanded.extend(semantic_fallbacks[:remaining])
-
-    if expanded:
-        print(f"Query bundle for '{question}': {expanded}")
-    return [question] + expanded
-
-
 def static_query_variants(question):
     normalized = re.sub(r"\s+", " ", question.strip().lower())
     normalized = normalized.replace("’", "'")
@@ -1121,63 +909,6 @@ def static_query_variants(question):
         if normalized == key or key in normalized:
             matches.extend(values)
     return matches
-
-
-def should_keep_semantic_variant(variant):
-    tokens = extract_literal_terms(variant)
-    return bool(tokens) and len(variant) <= 80
-
-
-def rank_chunk_hits(index, queries, question, retrieval_config=None, limit=CHUNK_CANDIDATE_LIMIT):
-    vectors = []
-    for query in queries:
-        vec = embed_text(query)
-        if vec:
-            vectors.append(vec)
-
-    primary_terms = extract_literal_terms(question)
-    terms = collect_search_terms([question] + queries)
-    if not vectors and not terms:
-        return []
-    bm25_stats = build_bm25_stats(index, terms) if terms else None
-    hits = []
-
-    for entry in index:
-        for chunk in entry.get("chunks", []):
-            lexical_score = chunk_lexical_match_score(entry, terms, chunk, bm25_stats)
-            primary_lexical_score = chunk_lexical_match_score(entry, primary_terms, chunk, bm25_stats)
-            embedding = chunk.get("embedding")
-            semantic_score = max(cosine_similarity(vec, embedding) for vec in vectors) if embedding and vectors else 0.0
-            combined_score = (
-                semantic_score
-                + lexical_bonus(lexical_score)
-                + primary_lexical_bonus(primary_lexical_score)
-            )
-
-            if semantic_score <= 0 and lexical_score <= 0:
-                continue
-
-            hits.append(build_chunk_hit(
-                entry,
-                chunk,
-                semantic_score,
-                lexical_score,
-                combined_score,
-                primary_lexical_score,
-            ))
-
-    hits.sort(
-        key=lambda item: (
-            configured_priority(item["entry"], retrieval_config),
-            item["combined_score"],
-            item["lexical_score"],
-            item["semantic_score"],
-            pastor_priority(item["entry"]),
-            item["entry"].get("date", ""),
-        ),
-        reverse=True,
-    )
-    return hits[:limit]
 
 
 def build_chunk_hit(entry, chunk, semantic_score, lexical_score, combined_score, primary_lexical_score=0):
@@ -1260,67 +991,6 @@ def collapse_chunk_hits_to_sermons(chunk_hits, retrieval_config=None, ordered=Fa
         reverse=True,
     )
     return results[:TOP_K]
-
-
-def rerank_keyword_matches(ranked_sermons, question):
-    if not should_keyword_rerank(question):
-        return []
-
-    terms = extract_literal_terms(question)
-    if not terms:
-        return []
-
-    matched = []
-    for entry, semantic_score in ranked_sermons:
-        lexical_score = lexical_match_score(entry, terms)
-        if lexical_score <= 0:
-            continue
-        matched.append((entry, semantic_score, lexical_score))
-
-    if not matched:
-        print(f"No literal keyword matches for query '{question}'")
-        return []
-
-    if wants_recent_results(question):
-        matched.sort(
-            key=lambda item: (
-                pastor_priority(item[0]),
-                item[0].get("date", ""),
-                item[2],
-                item[1],
-            ),
-            reverse=True,
-        )
-    else:
-        matched.sort(
-            key=lambda item: (
-                pastor_priority(item[0]),
-                item[2],
-                item[1],
-            ),
-            reverse=True,
-        )
-
-    print(f"Keyword rerank applied for '{question}' with {len(matched)} matches and terms {terms}")
-    return [(entry, semantic_score) for entry, semantic_score, _ in matched]
-
-
-def should_keyword_rerank(question):
-    if is_literal_keyword_query(question):
-        return True
-
-    terms = extract_literal_terms(question)
-    if not terms:
-        return False
-
-    # Natural-language Korean topic questions often include particles:
-    # "자만에 대한 설교" should still boost exact "자만" archive mentions.
-    return any(HANGUL_RE.search(term) for term in terms) and len(terms) <= 5
-
-
-def wants_recent_results(question):
-    normalized = question.lower()
-    return any(term in normalized for term in RECENT_QUERY_TERMS)
 
 
 def is_literal_keyword_query(question):
@@ -1406,110 +1076,10 @@ def collect_search_terms(queries):
     return terms
 
 
-def chunk_lexical_match_score(entry, terms, chunk=None, bm25_stats=None):
+def chunk_lexical_match_score(entry, terms, chunk=None):
     if not terms:
         return 0.0
-
-    chunk = chunk or {}
-    if bm25_stats:
-        return bm25_chunk_score(entry, terms, chunk, bm25_stats)
-
-    return lexical_match_score(entry, terms, chunk.get("text", ""))
-
-
-def chunk_field_texts(entry, chunk):
-    chunk_metadata = chunk.get("metadata_terms") or []
-    if isinstance(chunk_metadata, str):
-        chunk_metadata = [chunk_metadata]
-    token_terms = []
-    for field in ("english_tokens", "korean_tokens"):
-        values = chunk.get(field) or []
-        if isinstance(values, str):
-            values = [values]
-        token_terms.extend(str(value) for value in values if str(value or "").strip())
-
-    return {
-        "title": entry.get("title", ""),
-        "topics": " ".join(entry.get("topics", [])),
-        "key_themes": " ".join(entry.get("key_themes", [])),
-        "scripture": " ".join(entry.get("scripture_references", [])),
-        "description": entry.get("description", ""),
-        "chunk_metadata": " ".join([*(str(item) for item in chunk_metadata), *token_terms]),
-        "chunk": chunk.get("text", "") or chunk.get("search_text", ""),
-    }
-
-
-def chunk_search_text(entry, chunk):
-    return " ".join(chunk_field_texts(entry, chunk).values())
-
-
-def search_document_length(text):
-    return max(len(tokenize(text)) + len(_ko_tokens(text)), 1)
-
-
-def build_bm25_stats(index, terms):
-    if not terms:
-        return None
-
-    df = Counter()
-    doc_lengths = {}
-    total_length = 0
-    doc_count = 0
-
-    for entry in index:
-        for chunk in entry.get("chunks", []):
-            chunk_id = chunk_identifier(entry, chunk)
-            text = chunk_search_text(entry, chunk)
-            doc_length = search_document_length(text)
-            doc_lengths[chunk_id] = doc_length
-            total_length += doc_length
-            doc_count += 1
-
-            for term in terms:
-                if term_count(text, term) > 0:
-                    df[term] += 1
-
-    if not doc_count:
-        return None
-
-    return {
-        "doc_count": doc_count,
-        "avgdl": total_length / doc_count,
-        "df": df,
-        "doc_lengths": doc_lengths,
-    }
-
-
-def bm25_chunk_score(entry, terms, chunk, stats):
-    doc_count = stats.get("doc_count", 0)
-    avgdl = stats.get("avgdl", 1) or 1
-    if not doc_count:
-        return 0.0
-
-    chunk_id = chunk_identifier(entry, chunk)
-    doc_len = max(stats.get("doc_lengths", {}).get(chunk_id, avgdl), 1)
-    fields = chunk_field_texts(entry, chunk)
-    total = 0.0
-
-    for term in terms:
-        df = stats.get("df", {}).get(term, 0)
-        if df <= 0:
-            continue
-
-        weighted_tf = 0.0
-        for field, text in fields.items():
-            hits = term_count(text, term)
-            if hits:
-                weighted_tf += hits * BM25_FIELD_WEIGHTS.get(field, 1.0)
-
-        if weighted_tf <= 0:
-            continue
-
-        idf = math.log(1 + (doc_count - df + 0.5) / (df + 0.5))
-        denominator = weighted_tf + BM25_K1 * (1 - BM25_B + BM25_B * (doc_len / avgdl))
-        total += idf * ((weighted_tf * (BM25_K1 + 1)) / denominator)
-
-    return total
+    return lexical_match_score(entry, terms, (chunk or {}).get("text", ""))
 
 
 def lexical_match_score(entry, terms, transcript_text=None):
@@ -1691,97 +1261,6 @@ def minimum_term_length(term):
     return 2
 
 
-def expand_query_variants(question):
-    if not should_expand_query(question):
-        return []
-
-    cache_key = question.strip().lower()
-    if cache_key in _query_variant_cache:
-        return _query_variant_cache[cache_key]
-
-    prompt = (
-        "You are preparing a search query for a bilingual Korean/English church sermon archive. "
-        "Convert the user's keyword or sentence into concise retrieval terms that would likely appear in sermon titles, "
-        "topics, scripture references, descriptions, or transcript chunks.\n\n"
-        "Rules:\n"
-        "- Support both English and Korean input.\n"
-        "- The archive is primarily Korean sermon content, so English input should usually produce Korean retrieval terms first.\n"
-        "- Extract the user's core topic, Bible person, place, doctrine, event, emotion, or question concept.\n"
-        "- Include Korean equivalents for English terms and English equivalents for Korean terms when useful.\n"
-        "- Prefer standard Korean Bible/church vocabulary over casual paraphrases.\n"
-        "- Remove filler words such as recent, pastor, sermon, question, did, does, about, please.\n"
-        "- Do not invent a sermon title or answer the question.\n"
-        "- Return strict JSON only, with this shape: "
-        "{\"search_terms\":[\"term\"],\"semantic_queries\":[\"short query\"]}\n"
-        "- search_terms: up to 12 short exact terms, ordered best first.\n"
-        "- semantic_queries: up to 4 short bilingual semantic rewrites, ordered best first.\n\n"
-        "Examples:\n"
-        "Query: money\n"
-        "{\"search_terms\":[\"돈\",\"재물\",\"물질\",\"헌금\",\"money\"],\"semantic_queries\":[\"돈과 물질에 대한 설교\",\"Christian teaching about money\"]}\n"
-        "Query: 최근에 목사님이 자만에 대한 설교를 했나요\n"
-        "{\"search_terms\":[\"자만\",\"교만\",\"오만\",\"pride\"],\"semantic_queries\":[\"자만과 교만에 대한 설교\",\"recent sermon about pride\"]}\n"
-        "Query: cloud column\n"
-        "{\"search_terms\":[\"구름기둥\",\"불기둥\",\"출애굽\",\"cloud pillar\"],\"semantic_queries\":[\"구름기둥에 대한 설교\",\"pillar of cloud in Exodus\"]}\n\n"
-        f"Query: {question}"
-    )
-
-    try:
-        resp = bedrock.converse(
-            modelId=PLANNER_MODEL_ID,
-            messages=[{"role": "user", "content": [{"text": prompt}]}],
-            inferenceConfig={"maxTokens": 300, "temperature": 0.0}
-        )
-        raw = reply_text(resp)
-        variants = parse_query_expansion_response(raw)
-        _query_variant_cache[cache_key] = variants
-        return variants
-    except Exception as e:
-        print(f"Query expansion error: {e}")
-        _query_variant_cache[cache_key] = []
-        return []
-
-
-def should_expand_query(question):
-    q = question.strip()
-    if not q or len(q) > 180:
-        return False
-    return any("a" <= ch.lower() <= "z" for ch in q) or not is_literal_keyword_query(q)
-
-
-def parse_query_expansion_response(raw):
-    payload = extract_json_object(raw)
-    candidates = []
-
-    if payload:
-        for key in ("search_terms", "semantic_queries"):
-            values = payload.get(key, [])
-            if isinstance(values, str):
-                values = [values]
-            if not isinstance(values, list):
-                continue
-            candidates.extend(values)
-    else:
-        candidates = [
-            re.sub(r"^\s*(?:[-*\d.)]+)\s*", "", line).strip()
-            for line in str(raw or "").splitlines()
-        ]
-
-    variants = []
-    seen = set()
-    for candidate in candidates:
-        for expanded_candidate in split_expansion_candidate(candidate):
-            normalized = normalize_variant(expanded_candidate)
-            if not normalized or len(normalized) > 80:
-                continue
-            key = normalized.lower()
-            if key in seen:
-                continue
-            seen.add(key)
-            variants.append(normalized)
-
-    return variants[:QUERY_EXPANSION_TERM_LIMIT]
-
-
 def extract_json_object(raw):
     text = str(raw or "").strip()
     if not text:
@@ -1802,58 +1281,6 @@ def extract_json_object(raw):
         return parsed if isinstance(parsed, dict) else None
     except json.JSONDecodeError:
         return None
-
-
-def split_expansion_candidate(candidate):
-    text = str(candidate or "").strip()
-    if not text:
-        return []
-
-    parts = re.split(r"[,;/]|(?:\s+\|\s+)", text)
-    return [part.strip() for part in parts if part.strip()]
-
-
-def filter_query_variants(index, variants):
-    filtered = []
-    for variant in variants:
-        core = normalize_variant(variant)
-        if not core:
-            continue
-        if archive_contains_term(index, core):
-            filtered.append(core)
-    return filtered
-
-
-def normalize_variant(variant):
-    text = variant.strip()
-    text = re.sub(r"\b(?:search|sermon|bible|topic|story|archive)\b", "", text, flags=re.IGNORECASE)
-    text = re.sub(r"(검색|설교|성경|주제|이야기|아카이브)", "", text)
-    text = re.sub(r"\s+", " ", text).strip(" -,:")
-    return text.strip()
-
-
-def archive_contains_term(index, term):
-    needle = term.lower().strip()
-    if len(needle) < minimum_term_length(needle):
-        return False
-
-    for entry in index:
-        chunk_text = " ".join(chunk.get("text", "") for chunk in entry.get("chunks", []))
-        hay = " ".join([
-            entry.get("title", ""),
-            " ".join(entry.get("topics", [])),
-            " ".join(entry.get("key_themes", [])),
-            " ".join(entry.get("scripture_references", [])),
-            entry.get("description", ""),
-            chunk_text,
-            entry.get("transcript", "")[:4000]
-        ]).lower()
-        if HANGUL_RE.search(needle):
-            if korean_lexical_score(needle, hay) > 0:
-                return True
-        elif needle in hay:
-            return True
-    return False
 
 
 def get_index_cache_marker():
@@ -1885,13 +1312,11 @@ def get_index_cache_marker():
         return marker
     except Exception as e:
         print(f"Index marker read error: {e}")
-        if RETRIEVAL_BACKEND == "s3vectors":
-            raise ArchiveUnavailable("Archive manifest is unavailable") from e
-        return _index_marker or f"{INDEX_KEY}:unknown"
+        raise ArchiveUnavailable("Archive manifest is unavailable") from e
 
 
 def get_sermon_index():
-    """Load index.json with Lambda-global caching."""
+    """Load the archive manifest's sermon list with Lambda-global caching."""
     global _sermon_index, _index_loaded_at, _index_generated_at, _archive_manifest
     now = datetime.now(timezone.utc)
 
@@ -1902,98 +1327,17 @@ def get_sermon_index():
 
     print("Loading sermon index from S3...")
     try:
-        if RETRIEVAL_BACKEND == "s3vectors":
-            get_index_cache_marker()
-            _archive_manifest = archive_store.load_manifest()
-            _sermon_index = _archive_manifest["sermons"]
-            _index_loaded_at = now
-            _index_generated_at = _archive_manifest.get("generated_at", "")
-            return _sermon_index
-        raw    = s3.get_object(Bucket=BUCKET, Key=INDEX_KEY)
-        data   = json.loads(raw["Body"].read())
-        _sermon_index    = merge_external_chunk_index(data.get("sermons", []))
+        get_index_cache_marker()
+        _archive_manifest = archive_store.load_manifest()
+        _sermon_index = _archive_manifest["sermons"]
         _index_loaded_at = now
-        _index_generated_at = data.get("generated_at", "")
-        print(f"Loaded index: {len(_sermon_index)} sermons, "
-              f"generated {data.get('generated_at', 'unknown')}")
+        _index_generated_at = _archive_manifest.get("generated_at", "")
         return _sermon_index
     except s3.exceptions.NoSuchKey:
-        if RETRIEVAL_BACKEND == "s3vectors":
-            raise ArchiveUnavailable("Archive manifest is missing")
-        print("No index.json found — run ingest script to build it")
-        return []
+        raise ArchiveUnavailable("Archive manifest is missing")
     except Exception as e:
         print(f"Error loading index: {e}")
-        if RETRIEVAL_BACKEND == "s3vectors":
-            raise ArchiveUnavailable("Archive snapshot could not be loaded") from e
-        return []
-
-
-def merge_external_chunk_index(sermons):
-    """
-    Preserve compatibility with both index shapes:
-    - transcripts/index.json with inline sermon chunks
-    - indexes/chunk-index.json written by the serverless ingest pipeline
-    """
-    chunk_payload = load_optional_json("indexes/chunk-index.json")
-    chunks = chunk_payload.get("chunks", []) if isinstance(chunk_payload, dict) else []
-    if not chunks:
-        return sermons
-
-    chunks_by_sermon = {}
-    for chunk in chunks:
-        sermon_id = chunk.get("sermon_id")
-        if sermon_id:
-            chunks_by_sermon.setdefault(sermon_id, []).append(chunk)
-
-    if not chunks_by_sermon:
-        return sermons
-
-    merged = []
-    seen_sermon_ids = set()
-    for entry in sermons:
-        sermon_id = entry.get("sermon_id")
-        seen_sermon_ids.add(sermon_id)
-        external_chunks = chunks_by_sermon.get(sermon_id, [])
-        if external_chunks and not entry.get("chunks"):
-            entry = {**entry, "chunks": external_chunks}
-        merged.append(entry)
-
-    for sermon_id, external_chunks in chunks_by_sermon.items():
-        if sermon_id in seen_sermon_ids or not external_chunks:
-            continue
-        first = external_chunks[0]
-        merged.append({
-            "sermon_id": sermon_id,
-            "title": first.get("title", ""),
-            "date": first.get("date", ""),
-            "youtube_url": first.get("youtube_url", ""),
-            "duration": first.get("duration", ""),
-            "duration_seconds": safe_int(first.get("duration_seconds")),
-            "pastor_name": first.get("pastor_name", ""),
-            "summary": first.get("summary", ""),
-            "topics": first.get("topics", []),
-            "key_themes": first.get("key_themes", []),
-            "scripture_references": first.get("scripture_references", []),
-            "related_questions": first.get("related_questions", []),
-            "transcript": " ".join(chunk.get("text", "") for chunk in external_chunks[:2])[:2000],
-            "embedding": first.get("embedding"),
-            "chunks": external_chunks,
-        })
-
-    print(f"Merged external chunk index: {sum(len(v) for v in chunks_by_sermon.values())} chunks")
-    return merged
-
-
-def load_optional_json(key):
-    try:
-        raw = s3.get_object(Bucket=BUCKET, Key=key)
-        return json.loads(raw["Body"].read())
-    except ClientError as exc:
-        code = exc.response.get("Error", {}).get("Code")
-        if code in {"NoSuchKey", "404", "NotFound"}:
-            return None
-        raise
+        raise ArchiveUnavailable("Archive snapshot could not be loaded") from e
 
 
 def get_retrieval_config():
@@ -2045,16 +1389,6 @@ def embed_text(text):
     except Exception as e:
         print(f"Embedding error: {e}")
         return None
-
-
-def cosine_similarity(a, b):
-    """Pure-Python cosine similarity — no numpy needed in Lambda."""
-    dot   = sum(x * y for x, y in zip(a, b))
-    mag_a = math.sqrt(sum(x * x for x in a))
-    mag_b = math.sqrt(sum(x * x for x in b))
-    if mag_a == 0 or mag_b == 0:
-        return 0.0
-    return dot / (mag_a * mag_b)
 
 
 # ── CONTEXT BUILDING ────────────────────────────────────────────────────────
@@ -2124,7 +1458,7 @@ def source_snippets(entry):
 
 
 def build_catalog_response():
-    index = get_sermon_index()
+    index = filter_hidden_sermons(get_sermon_index(), get_retrieval_config())
     sermons = sorted(index, key=lambda e: e.get("date", ""), reverse=True)
 
     return {
@@ -2482,7 +1816,7 @@ def log_query(user_id, user_groups, question, answer, question_type=None, subque
             "answer":         answer,
             "question_type":  question_type or "detailed",
             "subquery_count": int(subquery_count or 0),
-            "expiresAt":      str(int(now.timestamp()) + (ttl_days * 86400))
+            "expiresAt":      int(now.timestamp()) + (ttl_days * 86400)
         })
     except Exception as e:
         print(f"Log error: {e}")
@@ -2526,7 +1860,7 @@ def log_retrieval_eval(user_id, question, answer, sermons, retrieval_config, cit
 # ── UTILS ──────────────────────────────────────────────────────────────────
 
 def is_crisis_disclosure(text):
-    t = text.lower()
+    t = text.lower().replace("\u2019", "'")
     return any(kw in t for kw in CRISIS_KEYWORDS)
 
 

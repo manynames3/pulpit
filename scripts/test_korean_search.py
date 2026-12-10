@@ -4,7 +4,6 @@
 import importlib.util
 import os
 import sys
-from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -69,7 +68,7 @@ def test_packaged_synonyms_loaded():
     assert query_service.ENGLISH_LEXICAL_ALIASES["failures"] == "fail"
 
 
-def test_bm25_chunk_scoring_prefers_specific_metadata_match():
+def test_chunk_scoring_prefers_specific_metadata_match():
     index = [
         {
             "sermon_id": "specific",
@@ -106,9 +105,8 @@ def test_bm25_chunk_scoring_prefers_specific_metadata_match():
         },
     ]
     terms = query_service.collect_search_terms(["cloud column", "구름기둥"])
-    stats = query_service.build_bm25_stats(index, terms)
-    specific = query_service.chunk_lexical_match_score(index[0], terms, index[0]["chunks"][0], stats)
-    generic = query_service.chunk_lexical_match_score(index[1], terms, index[1]["chunks"][0], stats)
+    specific = query_service.chunk_lexical_match_score(index[0], terms, index[0]["chunks"][0])
+    generic = query_service.chunk_lexical_match_score(index[1], terms, index[1]["chunks"][0])
 
     assert specific > generic
     assert specific > 0
@@ -209,57 +207,13 @@ def test_archive_stats_keeps_lessons_distinct_from_topics():
     assert stats["top_lessons"] == []
 
 
-def test_retrieve_union_diversifies_broad_keyword_results():
-    original_embed_text = query_service.embed_text
-    original_build_query_bundle = query_service.build_query_bundle
-
-    try:
-        query_service.embed_text = lambda _text: None
-        query_service.build_query_bundle = (
-            lambda _index, question, include_llm_expansion=False: [question]
-        )
-
-        index = []
-        for sermon_number in range(8):
-            sermon_id = f"sermon-{sermon_number}"
-            index.append({
-                "sermon_id": sermon_id,
-                "title": f"광야 sermon {sermon_number}",
-                "date": f"2026-01-{sermon_number + 1:02d}",
-                "pastor_name": "이혜진 목사",
-                "topics": [],
-                "scripture_references": [],
-                "description": "",
-                "chunks": [
-                    {
-                        "chunk_id": f"{sermon_id}:{chunk_number}",
-                        "sermon_id": sermon_id,
-                        "chunk_index": chunk_number,
-                        "text": "광야 훈련과 순종에 대한 설교 내용입니다.",
-                    }
-                    for chunk_number in range(5)
-                ],
-            })
-
-        hits = query_service.retrieve_union(["광야"], index, top_n=10)
-        sermon_counts = Counter(hit["sermon_id"] for hit in hits)
-
-        assert len(hits) == 10
-        assert len(sermon_counts) >= 4
-        assert max(sermon_counts.values()) <= query_service.CHUNK_DIVERSITY_PER_SERMON
-    finally:
-        query_service.embed_text = original_embed_text
-        query_service.build_query_bundle = original_build_query_bundle
-
-
 if __name__ == "__main__":
     test_korean_lexical_score()
     test_expand_query()
     test_packaged_synonyms_loaded()
-    test_bm25_chunk_scoring_prefers_specific_metadata_match()
+    test_chunk_scoring_prefers_specific_metadata_match()
     test_source_snippets_are_bounded()
     test_answer_cache_key_tracks_index_marker()
     test_index_marker_change_clears_warm_index_cache()
     test_archive_stats_keeps_lessons_distinct_from_topics()
-    test_retrieve_union_diversifies_broad_keyword_results()
     print("Korean search tests passed")

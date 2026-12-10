@@ -64,3 +64,14 @@ resource "aws_bedrock_guardrail" "pulpit" {
 
   tags = local.tags
 }
+
+# A numbered version, so console edits to the draft never reach the live app.
+# Changing the guardrail above publishes a new version on the next apply.
+resource "aws_bedrock_guardrail_version" "pulpit" {
+  guardrail_arn = aws_bedrock_guardrail.pulpit.guardrail_arn
+  description   = "Pulpit live guardrail"
+
+  lifecycle {
+    replace_triggered_by = [aws_bedrock_guardrail.pulpit]
+  }
+}

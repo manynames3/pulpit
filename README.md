@@ -296,8 +296,7 @@ pulpit/
 ├── modules/
 │   ├── ingestion/               # S3, SQS, EventBridge, ingest Lambda, SSM
 │   ├── query/                   # API, auth, cache, guardrails, Lambda, S3 Vectors stack
-│   ├── security/                # CloudTrail and optional GuardDuty
-│   └── knowledge-base/          # Previous/experimental KB path, not active in main.tf
+│   └── security/                # CloudTrail and optional GuardDuty
 ├── environments/
 │   ├── dev/
 │   └── prod/
