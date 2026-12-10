@@ -175,7 +175,6 @@ def prepare_service(payload, mode, embeddings):
         del s3.objects["transcripts/index.json"]
     except Exception as error:
         raise IncompleteRun(f"index payload cannot be published: {error}") from error
-    service.RETRIEVAL_BACKEND = "s3vectors"
     service.archive_store = ArchiveStore(s3, vectors, BUCKET)
     service._archive_manifest = manifest
     service.get_sermon_index = lambda: manifest["sermons"]

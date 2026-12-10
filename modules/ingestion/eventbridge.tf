@@ -2,7 +2,10 @@ resource "aws_cloudwatch_event_rule" "ingest_schedule" {
   name                = "pulpit-ingest-${var.environment}"
   description         = "Weekly sermon ingestion from YouTube"
   schedule_expression = var.ingest_schedule
-  tags                = local.tags
+  # YouTube blocks caption fetches from AWS, and live search reads only the
+  # locally published S3 Vectors snapshot, so the weekly run adds nothing.
+  state = "DISABLED"
+  tags  = local.tags
 }
 
 resource "aws_cloudwatch_event_target" "ingest_lambda" {

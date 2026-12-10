@@ -144,7 +144,7 @@ Frontend:
 
 Search index:
 
-- Restore a previous S3 object version of `transcripts/index.json`.
+- Restore a previous S3 object version of `indexes/retrieval/manifest.json`.
 - The answer cache will miss after the index marker changes.
 
 ## Known Deployment Gaps

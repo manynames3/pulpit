@@ -79,9 +79,8 @@ Restore a previous S3 version of `indexes/retrieval/manifest.json` using
 CopyObject. Retained vectors are filtered by that snapshot ID. Answer-cache
 markers refresh within 60 seconds; catalog metadata may cache for ten minutes.
 
-For full legacy rollback, deploy a known-good package with
-`PULPIT_RETRIEVAL_BACKEND=legacy` and `PULPIT_INDEX_KEY=transcripts/index.json`.
-This archive requires more than 512 MB for the legacy path.
+The query Lambda no longer has a full-index fallback; restoring an earlier
+manifest is the rollback path.
 
 CloudFormation Retain policies preserve the vector index and bucket after
 Terraform destroy. Delete the index and then the empty vector bucket explicitly

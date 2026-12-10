@@ -28,16 +28,10 @@ def lambda_handler(event, context):
         return response(403, {"error": "Admin access is required."})
 
     body = parse_body(event)
-    payload = {
-        "trigger": "admin",
-        "requested_by": claims.get("email") or claims.get("sub", "unknown"),
-        "year_filter": int_or_default(body.get("yearFilter"), None),
-        "max_new_per_run": int_or_default(body.get("maxNewPerRun"), 30),
-        "max_transcript_attempts": int_or_default(body.get("maxTranscriptAttempts"), 30),
-        "consecutive_exist_stop": int_or_default(body.get("consecutiveExistStop"), 120),
-        "sleep_sec": float_or_default(body.get("sleepSec"), 8),
-        "backfill": bool(body.get("backfill", False)),
-    }
+    try:
+        payload = build_payload(body, claims)
+    except (TypeError, ValueError):
+        return response(400, {"error": "Numeric options must be numbers."})
 
     # Drop unset values so the ingest Lambda can keep its own defaults.
     payload = {key: value for key, value in payload.items() if value is not None}
@@ -59,6 +53,19 @@ def lambda_handler(event, context):
     })
 
 
+def build_payload(body, claims):
+    return {
+        "trigger": "admin",
+        "requested_by": claims.get("email") or claims.get("sub", "unknown"),
+        "year_filter": int_or_default(body.get("yearFilter"), None),
+        "max_new_per_run": int_or_default(body.get("maxNewPerRun"), 30),
+        "max_transcript_attempts": int_or_default(body.get("maxTranscriptAttempts"), 30),
+        "consecutive_exist_stop": int_or_default(body.get("consecutiveExistStop"), 120),
+        "sleep_sec": float_or_default(body.get("sleepSec"), 8),
+        "backfill": bool(body.get("backfill", False)),
+    }
+
+
 def parse_groups(raw_groups):
     if isinstance(raw_groups, list):
         return set(raw_groups)
@@ -69,9 +76,10 @@ def parse_groups(raw_groups):
 
 def parse_body(event):
     try:
-        return json.loads(event.get("body") or "{}")
+        body = json.loads(event.get("body") or "{}")
     except json.JSONDecodeError:
         return {}
+    return body if isinstance(body, dict) else {}
 
 
 def int_or_default(value, default):
