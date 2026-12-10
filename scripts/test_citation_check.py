@@ -68,6 +68,10 @@ class CitationCheckTests(unittest.TestCase):
         self.assertEqual(check_citations('[Sermon 1 — "결혼에 관하여"]', sermons)["status"], "pass")
         for span in ("[결혼에 관하여 — 2024-01-01]", "[Other Sermon]", "[Same sermon]", '[Sermon 2 — "결혼에 관하여"]'):
             self.assertEqual(check_citations(f"[결혼에 관하여] {span}", sermons)["status"], "fail", span)
+        # A reference with a short note is scripture too; a dated span naming a passage is still a sermon citation.
+        noted = check_citations("[결혼에 관하여] [전도서 3:11 의도] [John 3:16 NIV]", sermons)
+        self.assertEqual((noted["status"], noted["citations"]), ("pass", ["결혼에 관하여"]))
+        self.assertEqual(check_citations("[결혼에 관하여] [로마서 8장 강해 — 2024-01-01]", sermons)["status"], "fail")
         # Only bracketed references and quotes is an answer that cites no sermon.
         self.assertEqual(check_citations("[1 Kings 14]", sermons)["reason"], "answer cites no retrieved sermon")
 
