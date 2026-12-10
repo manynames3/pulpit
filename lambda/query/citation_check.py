@@ -62,9 +62,10 @@ def loose(text):
 
 
 def reference_only(span):
-    # A bracketed Bible reference such as [1 Kings 14] points at scripture, not at a source sermon.
+    # A bracketed Bible reference such as [1 Kings 14] points at scripture, not at a source sermon,
+    # even with a short note such as [전도서 3:11 의도] or [John 3:16 NIV]. A year means a dated sermon citation.
     rest = re.sub(r"[\s\d:;,.\-~–—절장편]", "", scripture.REFERENCE_RE.sub(" ", span))
-    return bool(scripture.references(span)) and not rest
+    return bool(scripture.references(span)) and len(rest) <= 3 and not re.search(r"\d{4}", span)
 
 
 def squash(text):
