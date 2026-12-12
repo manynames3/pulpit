@@ -186,6 +186,7 @@ python3 scripts/test_korean_search.py
 python3 scripts/test_vector_archive.py
 python3 scripts/test_retrieval_gate.py
 python3 scripts/test_citation_check.py
+python3 scripts/test_query_safety.py
 python3 -m py_compile lambda/query/query_service.py lambda/query/citation_check.py scripts/rebuild_index.py scripts/evaluate_retrieval.py scripts/build_eval_fixture.py scripts/test_korean_search.py scripts/test_retrieval_gate.py scripts/test_citation_check.py
 node scripts/test_frontend.js
 terraform fmt -check -recursive
@@ -211,7 +212,7 @@ python3 scripts/evaluate_retrieval.py --index /path/to/transcripts/index.json
 - The offline vector search is exact; S3 Vectors in production is approximate (on 167 recorded queries it returned every exact top-5 chunk and 97.9% of the exact top 100).
 - Labels are metadata-derived and owner-reviewed, not independently annotated.
 - The reranker and planner are not exercised by the gate; `scripts/evaluate_end_to_end.py` measures the live reranker, answer model and citation check locally ([case study](docs/rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model)).
-- The citation check confirms cited sermons were retrieved; it does not confirm the claims are supported, and it is report-only.
+- **What a citation proves.** The [citation checker](lambda/query/citation_check.py) compares bracketed sermon references with the sermons retrieved for that answer. It skips Bible references such as `[1 Kings 14]`, so a chapter number cannot be mistaken for a missing sermon. The check reports mismatches without blocking the response. Whether a passage supports a claim is a separate question.
 - Claim support is measured offline by an LLM judge (Opus 4.6) that must quote the excerpt span behind each claim, checked in code (a random 40 of the claims it passed: 35 fully supported, 5 partly, none unrelated); hand checks found about 3 unsupported claims in 451, one a speech-to-text error turned into a wrong fact, which a second support-check pass now flags (6 material flags in 804 claims, 3 real) ([case study](docs/rag-evaluation-case-study.md#end-to-end-live-reranker-and-answer-model)). It is not run in CI.
 - This is an independent portfolio project on one church's archive.
 
@@ -242,6 +243,10 @@ See [docs/deployment.md](docs/deployment.md) and [DEPLOY.md](DEPLOY.md).
 
 ## Security Model Summary
 
+### How to read the safety checks
+
+The [query safety tests](scripts/test_query_safety.py) exercise the handling of sensitive requests. Recent cases cover Korean crisis language, English contractions with curly apostrophes and false matches on unrelated phrases. Run them alongside the citation tests when changing prompts or request handling.
+
 - Cognito user pools authenticate browser users.
 - API Gateway enforces Cognito authorization on query, catalog, and admin ingest routes.
 - Admin ingest trigger checks Cognito groups before queuing SQS work.
@@ -257,13 +262,15 @@ See [docs/security.md](docs/security.md).
 ## Observability Model Summary
 
 - Lambda and API Gateway emit logs to CloudWatch.
-- Query/audit records are stored in DynamoDB with TTL.
+- Query logs use a numeric `expiresAt` field for DynamoDB TTL. Older rows with string timestamps need a one-time conversion. Run `python3 scripts/fix_query_log_ttl.py TABLE_NAME` with the intended table name to count affected rows without changing them. Review the count and AWS environment before using `--apply`. See the [migration script](scripts/fix_query_log_ttl.py).
 - Retrieval evaluation samples can be stored in DynamoDB.
 - CloudTrail writes AWS account activity to S3.
 - There are no custom CloudWatch alarms or dashboards in this repo yet; that gap is documented in [docs/observability.md](docs/observability.md).
 
 ## Cost Controls Summary
 
+- API Gateway throttles traffic across the stage. The query handler caps questions at 1,000 characters. Query and admin handlers return HTTP 400 for malformed request bodies.
+- The weekly ingest schedule is disabled. Use the [local ingestion workflow](#running-ingestion) when adding sermons.
 - Static frontend avoids a web server.
 - Lambda, API Gateway, DynamoDB on-demand, S3, and Bedrock are pay-per-use.
 - S3 Vectors and sharded S3 postings avoid provisioned search-cluster compute cost.
